@@ -1,0 +1,55 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>jsmsystem</title>
+
+    <!-- Bootstrap -->
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+    >
+
+    <!-- 独自CSS -->
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+    <header class="bg-primary text-white py-3">
+        <div class="container">
+            <h1 class="h3 mb-0">jsmsystem</h1>
+        </div>
+    </header>
+
+    <main class="container py-5">
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+
+                <h2 class="h4">システム動作確認</h2>
+
+                <p>
+                    FastAPIとフロントエンドの連携を確認します。
+                </p>
+
+                <button id="checkApiButton" class="btn btn-primary">
+                    API接続確認
+                </button>
+
+                <div id="result" class="mt-4">
+                    <p>まだ接続確認を実行していません。</p>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <!-- 独自JavaScript -->
+    <script src="/js/main.js"></script>
+
+</body>
+</html>
