@@ -438,7 +438,7 @@ uvicorn app.main:app --reload
 ## 10-1. mainブランチの状態を確認
 
 ```bash
-cd ~/syuukatu
+cd ~/jsmsystem
 git switch main
 git pull origin main
 ```
@@ -625,3 +625,18 @@ uvicorn app.main:app --reload
 - [ ] 個人用ブランチを作成できた
 
 以上で、就活支援システムの開発環境構築は完了です。
+
+# 16. 仮想環境とサーバー起動一括実行コマンド
+
+cat <<'EOF' >> ~/.bashrc
+
+jsm() {
+    cd ~/jsmsystem || return
+    source venv/bin/activate
+    code .
+    cd backend || return
+    uvicorn app.main:app --reload
+}
+EOF
+
+source ~/.bashrc
