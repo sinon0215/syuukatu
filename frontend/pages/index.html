@@ -1,55 +1,620 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>jsmsystem</title>
-
-    <!-- Bootstrap -->
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        rel="stylesheet"
-    >
-
-    <!-- 独自CSS -->
-    <link rel="stylesheet" href="/css/style.css">
+    <title>JSM - 就活サポートシステム（UIモックアップ v10.3）</title>
+    <!-- Bootstrap 5 CSS & Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <!-- 外部CSS読み込み -->
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
 
-    <header class="bg-primary text-white py-3">
-        <div class="container">
-            <h1 class="h3 mb-0">jsmsystem</h1>
+<!-- ===================================================================== -->
+<!-- [layout-auth] ログイン画面（アカウント・パスワードで自動ロール判別）    -->
+<!-- ===================================================================== -->
+<div id="layout-auth">
+    <nav class="navbar navbar-light bg-white border-bottom px-3 px-md-4 py-2">
+        <div class="d-flex flex-wrap align-items-center gap-2" id="ui-brand-logo-auth-top">
+            <span class="ui-brand-logo-title" style="font-size: 1.55rem;"><i class="bi bi-briefcase-fill"></i> JSM</span>
+            <span class="text-muted small ms-1">Job Support Management / 就活サポートシステム</span>
+        </div>
+    </nav>
+    <div class="container layout-auth-wrapper py-4 px-3">
+        <div class="card layout-auth-card p-4 p-md-5">
+            <div class="text-center mb-4" id="ui-brand-logo-auth-card">
+                <div class="d-inline-flex flex-column align-items-center mb-2">
+                    <div class="ui-brand-logo-title" style="font-size: 2.1rem;"><i class="bi bi-briefcase-fill"></i> JSM</div>
+                    <div class="ui-brand-logo-sub">Job Support Management</div>
+                </div>
+                <p class="text-muted mb-0 mt-2" style="font-size: 0.94rem;">アカウントIDとパスワードを入力してログインしてください</p>
+            </div>
+
+            <!-- エラー通知領域 -->
+            <div id="ui-auth-error" class="alert alert-danger py-2 px-3 mb-3" style="display: none; font-size: 0.92rem;">
+                <i class="bi bi-exclamation-circle-fill me-1"></i><span id="ui-auth-error-msg"></span>
+            </div>
+
+            <!-- 統合ログインフォーム -->
+            <form id="form-auth-unified" onsubmit="handleUnifiedLogin(event)">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">ログインID（学籍番号 または 教員メールアドレス）</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="bi bi-person-badge"></i></span>
+                        <input type="text" id="input-auth-login-id" class="form-control" placeholder="例：24001 または t-sato@school.ac.jp" value="24001" required>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label fw-bold">パスワード</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="bi bi-lock"></i></span>
+                        <input type="password" id="input-auth-password" class="form-control" placeholder="パスワードを入力" value="password123" required>
+                        <button class="btn btn-outline-secondary" type="button" onclick="togglePw(this)" aria-label="パスワード表示切替"><i class="bi bi-eye"></i></button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 fw-bold py-2" style="font-size: 1rem;">
+                    ログイン <i class="bi bi-arrow-right-circle ms-1"></i>
+                </button>
+            </form>
+
+            <!-- 動作確認用クイック入力エリア -->
+            <div class="mt-4 pt-3 border-top">
+                <div class="text-muted small mb-2 text-center">デモ用アカウント（クリックで自動入力）</div>
+                <div class="d-flex flex-column flex-sm-row gap-2">
+                    <button type="button" class="btn btn-outline-primary btn-sm w-100 py-2" onclick="fillDemoAccount('student')">
+                        <i class="bi bi-person-fill me-1"></i>学生アカウント
+                    </button>
+                    <button type="button" class="btn btn-outline-dark btn-sm w-100 py-2" onclick="fillDemoAccount('teacher')">
+                        <i class="bi bi-mortarboard-fill me-1"></i>教員アカウント
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===================================================================== -->
+<!-- [layout-app] ログイン後1カラムワイドレイアウト                        -->
+<!-- ===================================================================== -->
+<div id="layout-app" class="layout-app" style="display: none;">
+
+    <!-- [nav-top-header] 上部ヘッダーバー（ロゴ＋現在位置＋ユーザー＋ログアウト） -->
+    <header id="nav-top-header" class="nav-top-header">
+        <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3">
+            <div id="ui-brand-logo-header" class="nav-brand-clickable" onclick="handleBrandClick()" title="トップへ戻る">
+                <span class="ui-brand-logo-title"><i class="bi bi-briefcase-fill"></i> JSM</span>
+                <span class="text-muted d-none d-sm-inline" style="font-size: 0.85rem;">就活サポートシステム</span>
+            </div>
+            <span class="text-muted d-none d-md-inline">|</span>
+            <span class="badge bg-light text-dark border py-2 px-3" id="ui-breadcrumb" style="font-size: 0.85rem;">ホーム</span>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 gap-md-3 ms-auto">
+            <span class="badge bg-success-subtle text-success border border-success-subtle d-none d-lg-inline-block py-2 px-2" style="font-size: 0.82rem;">
+                <i class="bi bi-circle-fill me-1" style="font-size: 0.5rem;"></i>デモデータ表示中
+            </span>
+            <span class="text-dark fw-bold text-nowrap" id="ui-logged-user" style="font-size: 0.92rem;"></span>
+            <button type="button" class="btn btn-outline-danger btn-sm px-3 py-2 text-nowrap" id="btn-logout" onclick="handleLogout()">
+                <i class="bi bi-box-arrow-right"></i><span class="d-none d-sm-inline ms-1">ログアウト</span>
+            </button>
         </div>
     </header>
 
-    <main class="container py-5">
+    <main class="layout-main-content">
 
-        <div class="card shadow-sm">
-            <div class="card-body">
-
-                <h2 class="h4">システム動作確認</h2>
-
-                <p>
-                    FastAPIとフロントエンドの連携を確認します。
-                </p>
-
-                <button id="checkApiButton" class="btn btn-primary">
-                    API接続確認
+        <!-- ========================================================= -->
+        <!-- 学生画面ビュー                                            -->
+        <!-- ========================================================= -->
+        <div id="section-student-home" style="display: none;">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center mb-3 gap-2">
+                <div>
+                    <h3 class="mb-1 fw-bold fs-4" id="ui-student-page-title">マイページ（学籍番号：24001 / 山田 太郎）</h3>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                        <span class="text-muted" id="ui-student-page-sub" style="font-size: 0.95rem;">希望職種：Webエンジニア</span>
+                        <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="openDesiredJobModal()">
+                            <i class="bi bi-pencil-fill me-1" style="font-size: 0.78rem;"></i>希望職種を変更
+                        </button>
+                    </div>
+                </div>
+                <button class="btn btn-dark px-4 py-2 fw-bold text-nowrap" data-bs-toggle="modal" data-bs-target="#mdl-company-add">
+                    <i class="bi bi-plus-lg me-1"></i> 志望企業を追加
                 </button>
+            </div>
 
-                <div id="result" class="mt-4">
-                    <p>まだ接続確認を実行していません。</p>
+            <!-- [ui-student-kpi] 学生用クイック集計（クリックで絞り込み） -->
+            <div class="row g-2 mb-3" id="ui-student-kpi">
+                <div class="col-6 col-md-3"><button type="button" class="stat-chip active" data-q="all" onclick="setStudentQuick('all')"><div class="num" id="sk-total">0</div><div class="lbl">応募企業</div></button></div>
+                <div class="col-6 col-md-3"><button type="button" class="stat-chip" data-q="active" onclick="setStudentQuick('active')"><div class="num text-primary" id="sk-active">0</div><div class="lbl">選考中</div></button></div>
+                <div class="col-6 col-md-3"><button type="button" class="stat-chip" data-q="week" onclick="setStudentQuick('week')"><div class="num text-danger" id="sk-week">0</div><div class="lbl">今週の予定</div></button></div>
+                <div class="col-6 col-md-3"><button type="button" class="stat-chip" data-q="offer" onclick="setStudentQuick('offer')"><div class="num text-success" id="sk-offer">0</div><div class="lbl">内定</div></button></div>
+            </div>
+
+            <!-- [ui-alert-banner] スケジュールリマインド通知 -->
+            <div id="ui-alert-banner-schedule" class="alert alert-secondary border-0 d-flex align-items-start align-items-sm-center mb-4 py-3 px-3 px-md-4" style="background-color: #e2e8f0;" role="alert">
+                <i class="bi bi-calendar-event-fill fs-3 me-3 text-dark flex-shrink-0"></i>
+                <div class="text-dark" style="font-size: 0.95rem; line-height: 1.6;">
+                    <strong>【直近1週間のスケジュールリマインド】</strong><div id="ui-reminder-list"></div>
+                </div>
+            </div>
+
+            <!-- 応募企業一覧カード -->
+            <div class="card p-3 p-md-4 mb-4" id="card-student-apps">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                    <h4 class="card-title fw-bold mb-0 fs-5"><i class="bi bi-building me-2"></i>応募企業・選考状況一覧</h4>
+                    <span class="text-muted" style="font-size: 0.94rem;">登録件数：<strong id="ui-student-app-count" class="text-dark">0</strong> 社</span>
                 </div>
 
+                <!-- [ui-search-bar] 学生用検索バー -->
+                <div id="ui-search-bar-student" class="row g-2 mb-3">
+                    <div class="col-12 col-md-5">
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                            <input type="text" id="input-search-student-keyword" class="form-control" placeholder="企業名・志望職種・メモ・指導内容で検索..." oninput="renderTblStudentApps()">
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-7 col-md-4">
+                        <select id="select-search-student-status" class="form-select" onchange="renderTblStudentApps()">
+                            <option value="">選考ステータス：すべて</option>
+                            <option value="検討中">検討中</option>
+                            <option value="書類選考">書類選考</option>
+                            <option value="一次面接">一次面接</option>
+                            <option value="二次面接">二次面接</option>
+                            <option value="最終面接">最終面接</option>
+                            <option value="内定">内定</option>
+                            <option value="お見送り">お見送り</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-sm-5 col-md-3 text-md-end">
+                        <button type="button" class="btn btn-outline-secondary w-100 w-md-auto text-nowrap" onclick="resetStudentSearch()">
+                            <i class="bi bi-arrow-counterclockwise"></i> 検索リセット
+                        </button>
+                    </div>
+                </div>
+
+                <!-- [tbl-student-apps] 学生用応募企業テーブル（スマホでは自動カード化） -->
+                <div class="table-responsive">
+                    <table id="tbl-student-apps" class="table table-hover align-middle mb-0 responsive-card-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th>企業名</th>
+                                <th>志望職種</th>
+                                <th>選考ステータス</th>
+                                <th>次回選考日</th>
+                                <th style="min-width: 240px;">振り返りメモ</th>
+                                <th style="min-width: 250px;">教員からの指導メモ</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-student-apps"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 担任教員からの全体面談・指導記録（学生側閲覧ビュー） -->
+            <div class="card p-3 p-md-4" id="card-student-teacher-notes">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+                    <h4 class="card-title fw-bold mb-0 fs-5 text-primary">
+                        <i class="bi bi-mortarboard-fill me-2"></i>担任教員からの面談・全体指導アドバイス
+                    </h4>
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle py-2 px-3" style="font-size: 0.88rem;">担任：佐藤 先生</span>
+                </div>
+                <p class="text-muted mb-3" style="font-size: 0.92rem;">キャリア面談や履歴書添削時に担任教員が記録した全体アドバイスを確認できます。</p>
+                <ul class="list-group" id="list-student-general-notes"></ul>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- 教員画面①：クラス選択ビュー                              -->
+        <!-- ========================================================= -->
+        <div id="section-teacher-class-select" style="display: none;">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center mb-4 gap-3">
+                <div>
+                    <h3 class="fw-bold mb-1 fs-4"><i class="bi bi-grid-fill me-2 text-primary"></i>担当クラス選択</h3>
+                    <p class="text-muted mb-0" style="font-size: 0.96rem;">進捗確認・指導記録を行うクラスを選択してください。（基準日：2026-11-26）</p>
+                </div>
+                <!-- クラス名・学科名検索ボックス -->
+                <div class="d-flex align-items-center gap-2" style="min-width: 310px; max-width: 440px;">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                        <input type="text" id="input-search-teacher-class" class="form-control" placeholder="クラス名・学科・IDで検索（例：3年A組、CT3A）..." oninput="renderClassSelectCards()">
+                        <button type="button" class="btn btn-outline-secondary bg-white" onclick="resetTeacherClassSearch()" title="検索クリア">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <!-- [ui-class-card] 群 -->
+            <div class="row g-3 g-md-4" id="grid-teacher-classes"></div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- 教員画面②：ダッシュボードビュー                          -->
+        <!-- ========================================================= -->
+        <div id="section-teacher-dashboard" style="display: none;">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                <div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3">
+                        <button class="btn btn-outline-secondary btn-sm px-3 py-2 text-nowrap" onclick="openClassSelectView()">
+                            <i class="bi bi-arrow-left"></i> クラス選択に戻る
+                        </button>
+                        <h3 class="mb-0 fw-bold fs-4" id="ui-teacher-dash-title">担任教員ダッシュボード</h3>
+                    </div>
+                    <div class="text-muted mt-1" style="font-size: 0.9rem;">（※黄色背景は最終更新から2週間以上経過した要フォロー学生）</div>
+                </div>
+                <!-- クラス直接切替ドロップダウン -->
+                <div class="d-flex align-items-center gap-2">
+                    <label for="select-teacher-class-switcher" class="small text-muted fw-bold text-nowrap mb-0">クラス切替：</label>
+                    <select id="select-teacher-class-switcher" class="form-select form-select-sm fw-bold" style="min-width: 240px;" onchange="openTeacherDashboard(this.value)"></select>
+                </div>
+            </div>
+
+            <!-- KPI & グラフエリア -->
+            <div class="row g-3 mb-4">
+                <!-- [ui-kpi-card] KPIサマリー -->
+                <div class="col-12 col-lg-4">
+                    <div id="ui-kpi-card-summary" class="card p-3 p-md-4 h-100 d-flex flex-column justify-content-center">
+                        <div class="row text-center">
+                            <div class="col-4 border-end">
+                                <div class="text-muted small">表示対象人数</div>
+                                <h2 class="fw-bold mb-0 mt-1 fs-3"><span id="kpi-total">0</span><span class="fs-6">名</span></h2>
+                            </div>
+                            <div class="col-4 border-end">
+                                <div class="text-muted small">内定獲得者</div>
+                                <h2 class="fw-bold text-success mb-0 mt-1 fs-3"><span id="kpi-offers">0</span><span class="fs-6">名</span></h2>
+                            </div>
+                            <div class="col-4">
+                                <div class="text-muted small">内定率</div>
+                                <h2 class="fw-bold text-primary mb-0 mt-1 fs-3"><span id="kpi-rate">0</span><span class="fs-6">%</span></h2>
+                            </div>
+                        </div>
+                        <hr class="my-3">
+                        <div class="text-center">
+                            <span class="badge bg-warning text-dark py-2 px-3" style="font-size: 0.88rem;">
+                                <i class="bi bi-exclamation-triangle-fill"></i> 要フォロー（2週間以上未更新）：<span id="kpi-alert">0</span>名
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <!-- [chart-offer-ratio] 内定率ドーナツグラフ -->
+                <div class="col-12 col-md-6 col-lg-4">
+                    <div class="card p-3 h-100">
+                        <h6 class="fw-bold text-center mb-2">クラス内定状況</h6>
+                        <div style="height: 155px;"><canvas id="chart-offer-ratio"></canvas></div>
+                    </div>
+                </div>
+                <!-- [chart-job-dist] 職種別棒グラフ -->
+                <div class="col-12 col-md-6 col-lg-4">
+                    <div class="card p-3 h-100">
+                        <h6 class="fw-bold text-center mb-2">志望職種別分布</h6>
+                        <div style="height: 155px;"><canvas id="chart-job-dist"></canvas></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- クラス学生一覧カード -->
+            <div class="card p-3 p-md-4" id="card-teacher-students">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                    <h4 class="card-title fw-bold mb-0 fs-5"><i class="bi bi-people-fill me-2"></i>クラス学生 進捗一覧</h4>
+                    <span class="text-muted" style="font-size: 0.88rem;">基準日：2026-11-26（14日以上未更新で要フォロー判定）</span>
+                </div>
+
+                <!-- [ui-filter-tabs] クイック絞り込みタブ -->
+                <ul class="nav nav-pills ui-filter-tabs mb-3 bg-light p-2 rounded" id="ui-filter-tabs-teacher">
+                    <li class="nav-item">
+                        <button class="nav-link active py-2 px-3" data-tab="all" onclick="setTeacherFilterTab('all', this)">
+                            すべて <span class="badge bg-secondary ms-1" id="tab-count-all">0</span>
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link py-2 px-3" data-tab="followup" onclick="setTeacherFilterTab('followup', this)">
+                            <i class="bi bi-exclamation-circle text-danger"></i> 要フォロー（2週間未更新） <span class="badge bg-danger ms-1" id="tab-count-followup">0</span>
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link py-2 px-3" data-tab="document" onclick="setTeacherFilterTab('document', this)">
+                            書類選考中の学生 <span class="badge bg-info text-dark ms-1" id="tab-count-document">0</span>
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link py-2 px-3" data-tab="interview" onclick="setTeacherFilterTab('interview', this)">
+                            面接進行中の学生 <span class="badge bg-primary ms-1" id="tab-count-interview">0</span>
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link py-2 px-3" data-tab="offered" onclick="setTeacherFilterTab('offered', this)">
+                            内定獲得 <span class="badge bg-success ms-1" id="tab-count-offered">0</span>
+                        </button>
+                    </li>
+                </ul>
+
+                <!-- [ui-search-bar] 教員用検索バー -->
+                <div id="ui-search-bar-teacher" class="row g-2 mb-3">
+                    <div class="col-12 col-md-5">
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                            <input type="text" id="input-search-teacher-name" class="form-control" placeholder="氏名 または 学籍番号で絞り込み..." oninput="renderTblTeacherStudents()">
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-7 col-md-4">
+                        <select id="select-search-teacher-status" class="form-select" onchange="renderTblTeacherStudents()">
+                            <option value="">活動状況：すべて表示</option>
+                            <option value="内定獲得">内定獲得</option>
+                            <option value="活動中">活動中</option>
+                            <option value="未応募/停滞">未応募/停滞</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-sm-5 col-md-3 text-md-end">
+                        <button class="btn btn-outline-secondary w-100 w-md-auto text-nowrap" onclick="resetTeacherSearch()">
+                            <i class="bi bi-arrow-counterclockwise"></i> 条件リセット
+                        </button>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end align-items-center gap-2 mb-2">
+                    <label for="select-sort-teacher" class="small text-muted mb-0">並び順</label>
+                    <select id="select-sort-teacher" class="form-select form-select-sm w-auto" onchange="renderTblTeacherStudents()">
+                        <option value="risk">更新が古い順（要フォロー優先）</option>
+                        <option value="number">学籍番号順</option>
+                        <option value="offers">内定数が多い順</option>
+                    </select>
+                </div>
+
+                <!-- [tbl-teacher-students] 教員用学生一覧テーブル（スマホでは自動カード化） -->
+                <div class="table-responsive">
+                    <table id="tbl-teacher-students" class="table table-hover align-middle mb-0 responsive-card-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th>学籍番号</th>
+                                <th>氏名</th>
+                                <th>希望職種</th>
+                                <th>活動状況</th>
+                                <th style="min-width: 280px;">現在の主な選考</th>
+                                <th>応募 / 内定</th>
+                                <th>最終更新（経過日数）</th>
+                                <th>詳細・指導</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-teacher-students"></tbody>
+                    </table>
+                </div>
             </div>
         </div>
 
     </main>
+</div>
 
-    <!-- 独自JavaScript -->
-    <script src="/js/main.js"></script>
+<!-- ===================================================================== -->
+<!-- [mdl-desired-job] モーダル：生徒の希望職種設定                        -->
+<!-- ===================================================================== -->
+<div class="modal fade" id="mdl-desired-job" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="bi bi-briefcase me-2 text-primary"></i>希望職種の設定</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">よく選ばれる職種から選択</label>
+                    <select id="select-desired-job-preset" class="form-select" onchange="syncDesiredJobInput(this.value)">
+                        <option value="">-- プリセットから選択（または下で自由入力） --</option>
+                        <option value="Webエンジニア">Webエンジニア</option>
+                        <option value="SIer/SE">SIer/SE</option>
+                        <option value="インフラエンジニア">インフラエンジニア</option>
+                        <option value="セキュリティエンジニア">セキュリティエンジニア</option>
+                        <option value="フロントエンドエンジニア">フロントエンドエンジニア</option>
+                        <option value="バックエンドエンジニア">バックエンドエンジニア</option>
+                        <option value="クラウドエンジニア">クラウドエンジニア</option>
+                        <option value="社内SE">社内SE</option>
+                        <option value="IT営業">IT営業</option>
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label fw-bold">希望職種名（自由編集可）</label>
+                    <input type="text" id="input-desired-job-text" class="form-control" placeholder="例：Webエンジニア">
+                </div>
+                <div class="form-text">※設定した希望職種は、担任教員側のダッシュボードにも表示されます。</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">キャンセル</button>
+                <button type="button" class="btn btn-primary" onclick="saveDesiredJob()">保存する</button>
+            </div>
+        </div>
+    </div>
+</div>
 
+<!-- ===================================================================== -->
+<!-- [mdl-company-add] モーダル：新規企業登録                              -->
+<!-- ===================================================================== -->
+<div class="modal fade" id="mdl-company-add" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">志望企業の新規登録</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">企業名</label>
+                    <input type="text" id="input-add-company" class="form-control" placeholder="例：株式会社〇〇システムズ">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">志望職種</label>
+                    <input type="text" id="input-add-job" class="form-control" placeholder="例：Webエンジニア">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">選考ステータス</label>
+                    <select id="select-add-status" class="form-select">
+                        <option value="検討中">検討中</option>
+                        <option value="書類選考">書類選考</option>
+                        <option value="一次面接">一次面接</option>
+                        <option value="二次面接">二次面接</option>
+                        <option value="最終面接">最終面接</option>
+                        <option value="内定">内定</option>
+                        <option value="お見送り">お見送り</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">次回選考日（任意）</label>
+                    <input type="date" id="input-add-date" class="form-control">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">キャンセル</button>
+                <button type="button" class="btn btn-primary" onclick="saveNewCompany()">登録する</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===================================================================== -->
+<!-- [mdl-memo-edit] モーダル：選考メモ・振り返り編集＋教員指導閲覧        -->
+<!-- ===================================================================== -->
+<div class="modal fade" id="mdl-memo-edit" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="mdl-memo-edit-title">選考メモ・振り返り記録</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="input-edit-app-id">
+                <div class="row g-3 mb-3">
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-bold">選考ステータス</label>
+                        <select id="select-edit-status" class="form-select">
+                            <option value="検討中">検討中</option>
+                            <option value="書類選考">書類選考</option>
+                            <option value="一次面接">一次面接</option>
+                            <option value="二次面接">二次面接</option>
+                            <option value="最終面接">最終面接</option>
+                            <option value="内定">内定</option>
+                            <option value="お見送り">お見送り</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-bold">次回選考日（面接日・締切）</label>
+                        <input type="date" id="input-edit-date" class="form-control">
+                    </div>
+                </div>
+
+                <!-- 教員からの企業別指導メモ（学生は閲覧専用） -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold text-primary">
+                        <i class="bi bi-mortarboard-fill me-1"></i>教員からの指導メモ（この企業へのアドバイス）
+                    </label>
+                    <div id="ui-student-teacher-memo-view" class="ui-teacher-feedback-box text-dark">
+                        未記入
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">面接振り返りメモ・質問内容（自分の記録）</label>
+                    <textarea id="textarea-edit-memo" class="form-control" rows="4" placeholder="聞かれた質問や反省点を記録..."></textarea>
+                </div>
+
+                <div class="card bg-light p-3" id="ui-ai-advice-box">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+                        <span class="fw-bold text-primary"><i class="bi bi-stars"></i> AI面接アドバイス連携（デモ）</span>
+                        <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" onclick="renderAiAdvice()">反省メモからAIアドバイス生成</button>
+                    </div>
+                    <p id="ui-ai-advice-text" class="text-muted mb-0" style="font-size: 0.92rem;">上のボタンを押すと、入力した反省メモをもとに次回面接への改善点を提案します。</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">閉じる</button>
+                <button type="button" class="btn btn-primary" onclick="saveEditedMemo()">保存する</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===================================================================== -->
+<!-- [mdl-student-detail] モーダル：学生詳細・教員指導記録                 -->
+<!-- ===================================================================== -->
+<div class="modal fade" id="mdl-student-detail" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="mdl-student-detail-title">学生詳細・指導記録</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <h6 class="fw-bold mb-2"><i class="bi bi-building me-1"></i>応募企業一覧・企業別教員指導メモ</h6>
+                <p class="text-muted mb-3" style="font-size: 0.92rem;">各企業行の「編集」から、企業ごとの添削・対策アドバイスを個別に記録できます。（記録内容は学生側の画面にも共有されます）</p>
+                <!-- [tbl-detail-apps] 企業別指導メモ付きテーブル（スマホでは自動カード化） -->
+                <div class="table-responsive mb-4">
+                    <table id="tbl-detail-apps" class="table table-bordered align-middle responsive-card-table" style="width: 100%;">
+                        <thead class="table-light">
+                            <tr>
+                                <th>企業名</th>
+                                <th>職種</th>
+                                <th>ステータス</th>
+                                <th>次回予定</th>
+                                <th style="min-width: 220px;">学生振り返りメモ</th>
+                                <th style="min-width: 270px;">教員指導メモ（企業別）</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-detail-apps"></tbody>
+                    </table>
+                </div>
+
+                <!-- [ui-inline-memo-editor] 企業別指導メモインライン編集 -->
+                <div id="ui-inline-memo-editor" class="card bg-light border-primary p-3 mb-4" style="display: none;">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="fw-bold text-primary" id="ui-inline-memo-title">企業別指導メモ編集</span>
+                        <button type="button" class="btn-close btn-sm" onclick="closeInlineCompanyMemo()"></button>
+                    </div>
+                    <input type="hidden" id="input-target-company-idx">
+                    <div class="d-flex flex-column flex-sm-row gap-2">
+                        <textarea rows="2" id="input-company-teacher-memo" class="form-control" placeholder="この企業に対する志望動機添削・面接対策メモを入力..."></textarea>
+                        <button class="btn btn-primary text-nowrap" type="button" onclick="saveInlineCompanyMemo()">企業メモを保存</button>
+                    </div>
+                </div>
+
+                <hr>
+                <h6 class="fw-bold mb-2"><i class="bi bi-journal-text me-1"></i>学生全体への面談・指導記録（時系列ログ）</h6>
+                <div class="d-flex flex-column flex-sm-row gap-2 mb-3">
+                    <input type="text" id="input-general-teacher-note" class="form-control" placeholder="例：定期面談を実施。応募ペースを週2社に上げるよう目標設定。">
+                    <button class="btn btn-success text-nowrap" type="button" onclick="saveGeneralTeacherNote()">全体メモを保存</button>
+                </div>
+                <ul class="list-group" id="list-general-teacher-notes"></ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===================================================================== -->
+<!-- [mdl-delete-confirm] モーダル：削除確認（alert/confirm代替）          -->
+<!-- ===================================================================== -->
+<div class="modal fade" id="mdl-delete-confirm" tabindex="-1">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h6 class="modal-title fw-bold text-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i>削除の確認</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="ui-delete-confirm-text" style="font-size: 0.94rem;">
+                この企業を削除しますか？
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">キャンセル</button>
+                <button type="button" class="btn btn-danger" id="btn-confirm-delete-exec">削除する</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- トースト通知エリア -->
+<div id="ui-toast-container" class="ui-toast-container"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<!-- 外部JS読み込み（データ → アプリ本体ロジックの順） -->
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>
