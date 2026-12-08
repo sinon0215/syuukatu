@@ -89,7 +89,7 @@ git clone https://github.com/sinon0215/syuukatu.git
 プロジェクトのフォルダに移動します。
 
 ```bash
-cd syuukatu
+cd jsmsystem
 ```
 
 GitHubとの接続先を確認します。
@@ -113,7 +113,7 @@ origin  https://github.com/sinon0215/syuukatu.git (push)
 code README.md
 ```
 
-VS Codeで開けない場合は、VS Codeから `syuukatu` フォルダを開き、README.mdを選択してください。
+VS Codeで開けない場合は、VS Codeから `jsmsystem` フォルダを開き、README.mdを選択してください。
 
 以降の環境構築は、このREADMEの手順に沿って進めます。
 
@@ -164,7 +164,7 @@ git config --global --list
 プロジェクトのルートディレクトリで実行します。
 
 ```bash
-cd ~/syuukatu
+cd ~/jsmsystem
 ```
 
 仮想環境を作成します。
@@ -287,7 +287,7 @@ EXIT;
 `.env` はプロジェクトのルートディレクトリに作成します。
 
 ```text
-syuukatu/
+jsmsystem/
 ├── .env
 ├── .gitignore
 ├── requirements.txt
@@ -341,7 +341,7 @@ Thumbs.db
 # 7. プロジェクトのディレクトリ構成
 
 ```text
-syuukatu/
+jsmsystem/
 ├── venv/
 ├── backend/
 │   ├── app/
@@ -381,7 +381,7 @@ syuukatu/
 仮想環境を有効化した状態で、以下を実行します。
 
 ```bash
-cd ~/syuukatu
+cd ~/jsmsystem
 source venv/bin/activate
 cd backend
 ```
@@ -409,7 +409,7 @@ DB接続成功: (1,)
 プロジェクトのルートディレクトリから実行します。
 
 ```bash
-cd ~/syuukatu
+cd ~/jsmsystem
 source venv/bin/activate
 cd backend
 uvicorn app.main:app --reload
@@ -532,7 +532,7 @@ GitHubのリポジトリを開き、自分のブランチから `main` ブラン
 2回目以降の開発では、以下の手順で作業を始めます。
 
 ```bash
-cd ~/syuukatu
+cd ~/jsmsystem
 ```
 
 ```bash
