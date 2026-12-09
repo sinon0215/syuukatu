@@ -1,6 +1,6 @@
 -- student_activity_logs: 学生側の就活データ更新履歴
 -- reference_id は対象テーブルをまたぐため、外部キーではなくアプリケーション側で整合性を確認する。
-CREATE TABLE IF NOT EXISTS student_activity_logs (
+CREATE TABLE student_activity_logs (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     student_id INT UNSIGNED NOT NULL,
     actor_user_id INT UNSIGNED NOT NULL,
