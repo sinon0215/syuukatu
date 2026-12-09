@@ -139,6 +139,8 @@ jsmsystem/
 ├── frontend/
 │   ├── pages/
 │   │   ├── login.html
+│   │   ├── password-change.html
+│   │   ├── admin-users.html
 │   │   ├── student-home.html
 │   │   ├── teacher-class-select.html
 │   │   └── teacher-dashboard.html
@@ -154,6 +156,8 @@ jsmsystem/
 │   │   ├── components.css
 │   │   └── pages/
 │   │       ├── login.css
+│   │       ├── password-change.css
+│   │       ├── admin-users.css
 │   │       ├── student-home.css
 │   │       ├── teacher-class-select.css
 │   │       └── teacher-dashboard.css
@@ -163,6 +167,8 @@ jsmsystem/
 │   │   ├── components.js
 │   │   └── pages/
 │   │       ├── login.js
+│   │       ├── password-change.js
+│   │       ├── admin-users.js
 │   │       ├── student-home.js
 │   │       ├── teacher-class-select.js
 │   │       └── teacher-dashboard.js
@@ -527,25 +533,35 @@ frontend/components/
 
 ## 6-2. 基本画面一覧
 
-  --------------------------------------------------------------------------------------------
-  画面                    HTMLファイル                  役割
-  ----------------------- ----------------------------- --------------------------------------
-  ログイン画面            `login.html`                  学生・教員のログイン
+  --------------------------------------------------------------------------------------------------------
+  画面                    HTMLファイル                  利用ロール       役割
+  ----------------------- ----------------------------- ---------------- --------------------------------------
+  ログイン画面            `login.html`                  全ロール         管理者・教員・生徒のログイン
 
-  学生側トップ画面        `student-home.html`           応募企業・選考状況・予定の確認と管理
+  パスワード変更画面      `password-change.html`        全ロール         初回ログイン時などのパスワード変更
 
-  教師側クラス選択画面    `teacher-class-select.html`   教員が担当クラスを選択
+  管理者アカウント管理    `admin-users.html`            管理者           教員・生徒アカウントの作成・管理
 
-  教師側トップ画面        `teacher-dashboard.html`      クラスの就活状況・学生一覧の確認
-  --------------------------------------------------------------------------------------------
+  生徒ホーム画面          `student-home.html`           生徒             企業・応募・選考・メモ・予定の管理
 
-画面が独立したURL・表示単位として必要になった場合は、同じ規則でHTMLを追加する。たとえば、企業一覧や学生詳細を独立画面にする仕様が決まった場合は
-`company-list.html`、`student-detail.html` とする。
+  教員クラス選択画面      `teacher-class-select.html`   教員             担当クラスの選択
+
+  教員ダッシュボード      `teacher-dashboard.html`      教員             クラス進捗・要フォロー・予定・学生詳細の確認
+  --------------------------------------------------------------------------------------------------------
+
+独立したHTML画面は上記6画面とする。企業登録・選考メモ編集・生徒詳細・削除確認は、呼び出し元画面内のモーダルとして実装する。
 
 ## 6-3. 画面遷移
 
 ``` text
 login.html
+  ├── 初回ログイン・パスワード変更が必要
+  │      └── password-change.html
+  │              └── ロール別の遷移先
+  │
+  ├── ロールが administrator
+  │      └── admin-users.html
+  │
   ├── ロールが student
   │      └── student-home.html
   │
@@ -555,9 +571,10 @@ login.html
 ```
 
 -   ログイン成功後、サーバーから取得したロールに応じて遷移先を決定する。
+-   初回ログイン時など、パスワード変更が必要な場合は先に `password-change.html` を表示する。
+-   管理者は `admin-users.html` で教員・生徒のアカウントを管理する。教員・生徒は管理者から配布されたアカウントでログインし、自分で新規登録しない。
 -   学生は `student-home.html` を表示する。
--   教員は `teacher-class-select.html` で担当クラスを選択し、その後
-    `teacher-dashboard.html` を表示する。
+-   教員は `teacher-class-select.html` で担当クラスを選択し、その後 `teacher-dashboard.html` を表示する。
 -   URLを直接入力された場合も、バックエンド側でログイン状態・ロール・担当範囲を確認する。
 -   ログアウト後はログイン画面へ戻す。
 -   画面遷移先をフロントエンドだけで制限して、認可が完了したと判断してはならない。
@@ -594,6 +611,414 @@ HTMLからの読み込み例：
 ```
 
 ※ 実際のURLはFastAPIの静的ファイル配信設定に合わせる。
+
+
+## 6-6. 画面別仕様・担当範囲
+
+本節は実装担当者が画面単位で作業できるように、各画面の目的・機能・表示項目・操作・権限・ファイル・関連機能を定義する。仕様に記載された機能は実装対象であり、実装済みを意味しない。
+
+### 6-6-1. ログイン画面
+
+**画面名：** ログイン画面  
+**HTML：** `frontend/pages/login.html`  
+**CSS：** `frontend/css/pages/login.css`  
+**JavaScript：** `frontend/js/pages/login.js`  
+**利用ロール：** administrator / teacher / student  
+**担当：** 担当者A（認証画面担当）
+
+**目的：**
+管理者から配布されたログインID・初期パスワードを使用して、利用者がJSMにログインする。利用者自身による公開新規登録は提供しない。
+
+**表示項目：**
+- JSMロゴ・システム名
+- ログインID入力欄
+- パスワード入力欄
+- パスワード表示・非表示切り替え
+- ログインボタン
+- 入力エラー・認証エラーメッセージ
+
+**機能・操作：**
+1. ログインIDとパスワードを入力する。
+2. 必須入力・入力形式をフロントエンドで確認する。
+3. `POST /api/auth/login` で認証する。
+4. 認証成功後、`GET /api/auth/me` 等で取得したサーバー側ロール・初回パスワード変更状態に従って遷移する。
+5. 管理者は管理者画面、生徒は生徒ホーム、教員はクラス選択画面へ遷移する。
+6. 初回パスワード変更が必要な場合は、ロール別画面より先にパスワード変更画面へ遷移する。
+7. 認証失敗時は、IDの存在有無などを推測できない共通メッセージを表示する。
+8. ログイン処理中はボタンを無効化し、二重送信を防止する。
+
+**権限・セキュリティ：**
+- ロールはリクエスト値や画面側の選択値で決定せず、DBに保存されたユーザー情報からサーバー側で判定する。
+- パスワードは安全なハッシュで照合し、平文保存・平文ログ出力を禁止する。
+- 認証成功時にサーバー側セッションを発行する。
+- 未認証状態でログイン後画面のAPIを利用できないようにする。
+
+**関連API候補：**
+- `POST /api/auth/login`
+- `GET /api/auth/me`
+- `POST /api/auth/logout`
+
+**担当範囲：**
+- 上記HTML・CSS・JavaScript
+- 認証Router・Service・Schemaのうちログイン処理
+- 認証APIの単体テスト
+- パスワード変更画面担当者と認証状態・遷移条件を共有する
+
+### 6-6-2. パスワード変更画面
+
+**画面名：** パスワード変更画面  
+**HTML：** `frontend/pages/password-change.html`  
+**CSS：** `frontend/css/pages/password-change.css`  
+**JavaScript：** `frontend/js/pages/password-change.js`  
+**利用ロール：** administrator / teacher / student  
+**担当：** 担当者A（ログイン画面と同一担当）
+
+**目的：**
+管理者から配布された初期パスワードを、利用者本人が初回ログイン後に変更する。認証済み利用者のパスワード再設定にも利用できる。
+
+**表示項目：**
+- 現在のパスワード入力欄（初回変更時の扱いは認証方式に合わせる）
+- 新しいパスワード入力欄
+- 新しいパスワード確認欄
+- 保存ボタン
+- 入力条件・エラーメッセージ
+
+**機能・操作：**
+1. 新しいパスワードと確認用パスワードを入力する。
+2. 必須入力・文字数・一致を確認する。
+3. サーバー側でもパスワードポリシーを検証する。
+4. `POST /api/auth/password` で変更する。
+5. 成功時は初回変更必須状態を解除し、ログインユーザーのロールに応じた画面へ遷移する。
+6. 変更失敗時は入力内容を保持し、理由を表示する。ただし機密情報は表示しない。
+
+**権限・セキュリティ：**
+- ログイン済みユーザー本人のパスワードだけを変更できる。
+- 新しいパスワードをログ・レスポンスに含めない。
+- DBにはハッシュ値のみ保存する。
+- 管理者による再設定は、本人の現在パスワードを知らなくても実行できる別の管理者操作として扱い、初期パスワードの配布方法を統一する。
+
+**関連API候補：**
+- `POST /api/auth/password`
+- 管理者による再設定は管理者アカウントAPIの一部として別途定義する。
+
+**担当範囲：**
+- 上記HTML・CSS・JavaScript
+- パスワード変更APIのSchema・Service・Router
+- ログイン担当者と初回変更フラグ・遷移先を調整する
+
+### 6-6-3. 管理者アカウント管理画面
+
+**画面名：** 管理者アカウント管理画面  
+**HTML：** `frontend/pages/admin-users.html`  
+**CSS：** `frontend/css/pages/admin-users.css`  
+**JavaScript：** `frontend/js/pages/admin-users.js`  
+**利用ロール：** administrator  
+**担当：** 担当者B（管理者機能担当）
+
+**目的：**
+管理者が教員・生徒のアカウントを作成してログイン情報を配布し、利用状況・所属・担当クラスを管理する。一般利用者向けの新規登録画面は作成しない。
+
+**表示項目：**
+- アカウント一覧（氏名・ログインID・ロール・アカウント状態）
+- 生徒の所属クラス
+- 教員の担当クラス
+- 検索欄・ロール絞り込み・状態絞り込み
+- 新規作成・編集・無効化・パスワード再設定の操作
+- 登録・更新結果の通知
+
+**機能・操作：**
+1. 教員アカウントを作成する（氏名・ログインID・必要に応じてメールアドレス）。
+2. 生徒アカウントを作成する（氏名・ログインID・所属クラス・必要に応じてメールアドレス）。
+3. アカウント作成時に初期パスワードを発行し、本人へ安全な方法で配布する。
+4. アカウント情報を検索・一覧表示する。
+5. 氏名・メールアドレス・所属など、許可された項目を編集する。
+6. 生徒をクラスに所属させる。
+7. 教員に担当クラスを割り当てる。複数クラス担当を許可する。
+8. アカウントを無効化・再有効化する。物理削除は原則行わない。
+9. パスワード再設定を実行し、新しい初期パスワードを安全に配布する。
+10. 操作成功・失敗を画面に表示する。
+
+**権限・セキュリティ：**
+- 管理者のみアクセス可能とし、API側でもadministratorロールを検証する。
+- 教員・生徒が自分でロールを選択して登録する機能を設けない。
+- 初期パスワードをDBに平文保存しない。
+- アカウント無効化後は新規ログインを拒否する。
+- 管理者アカウント自体の初期作成・復旧方法は、一般の管理者画面とは別に安全な初期セットアップ手順を定義する。
+
+**関連API候補：**
+- `GET /api/admin/users`
+- `POST /api/admin/users`
+- `PATCH /api/admin/users/{user_id}`
+- `PATCH /api/admin/users/{user_id}/status`
+- `POST /api/admin/users/{user_id}/password-reset`
+- `GET /api/classes`
+- `GET /api/teacher/classes`
+- 教員担当クラスの登録・更新APIは、実際のDB制約を確認して確定する。
+
+**DBとの関係：**
+- `users`：ログインID・パスワードハッシュ・氏名・ロール・アカウント状態
+- `classes`：クラス情報
+- `teacher_classes`：教員と担当クラスの対応
+
+**既存DBとの不整合・要対応：**
+現在の `sql/tables/02_users.sql` の `role` は `ENUM('student', 'teacher')` であり、administratorが定義されていない。管理者ログインを実装する前に、管理者ロールを安全に追加するSQL変更と、初期管理者の作成手順を設計・レビューすること。画面担当者が独自判断でSQLを変更しない。
+
+**担当範囲：**
+- 上記HTML・CSS・JavaScript
+- 管理者アカウント管理のRouter・Service・Schema
+- 管理者APIの単体テスト
+- `users`・`classes`・`teacher_classes` の既存定義を確認し、DB変更案が必要な場合は統括担当へ提示する
+- 認証共通処理・DB共通ファイルを単独判断で変更しない
+
+### 6-6-4. 生徒ホーム画面
+
+**画面名：** 生徒ホーム画面  
+**HTML：** `frontend/pages/student-home.html`  
+**CSS：** `frontend/css/pages/student-home.css`  
+**JavaScript：** `frontend/js/pages/student-home.js`  
+**利用ロール：** student  
+**担当：** 担当者C（生徒機能担当）
+
+**目的：**
+生徒が志望企業・応募状況・選考予定・選考メモを一元管理する。REQ-01・REQ-02および生徒本人向けの直近スケジュール表示を担当する。
+
+**表示項目：**
+- ログイン中の生徒氏名
+- 応募企業一覧（企業名・志望職種・選考ステータス・応募日）
+- 応募社数・内定社数
+- 直近7日間の面接・説明会・適性検査・提出締切等の予定
+- 予定の日付・時刻・企業名・予定種別・場所
+- 各応募に紐づく選考メモ・振り返りの有無
+- 教員からの指導記録（閲覧のみ）
+
+**機能・操作：**
+1. 応募企業を登録する。既存企業を検索・選択できるようにし、必要に応じて企業マスタ登録を行う。
+2. 応募企業ごとに志望職種・応募日・選考ステータスを登録・編集する。
+3. 応募情報を削除する前に確認モーダルを表示する。
+4. 選考ステータスを更新する。
+5. 企業ごとに選考予定を登録・編集・取消する。予定種別は説明会・書類提出締切・適性検査・面接・その他を扱う。
+6. 予定の日時・終了日時・場所・補足を入力できる。
+7. 選考イベントごとに選考メモ・振り返り・次のアクションを登録・編集する。
+8. 教員からの指導記録を閲覧する。生徒は指導記録を編集・削除できない。
+9. 直近スケジュールには、今日から7日間（今日を含む）の予定を日時順に表示する。
+10. 取消済み・完了済みの予定は、直近の未対応予定一覧から除外する。必要に応じて履歴として別表示する。
+11. 予定がない場合は空状態メッセージを表示する。
+12. 応募・予定・メモの登録や更新が成功したら、画面表示と活動履歴を更新する。
+
+**REQとの対応：**
+- REQ-01：志望企業登録・状況更新
+- REQ-02：選考メモ・振り返り記録
+- 追加機能：生徒本人の直近スケジュール表示
+
+**権限・セキュリティ：**
+- ログイン中の生徒本人の応募・選考・予定・メモだけを取得・操作できる。
+- student_idを画面から送信された値だけで信用せず、認証ユーザーIDからサーバー側で決定する。
+- 教員指導記録は閲覧のみとする。
+- 他の生徒のデータをID指定で取得・更新できないようにする。
+
+**関連API候補：**
+- `GET /api/companies`
+- `POST /api/companies`
+- `GET /api/applications`
+- `POST /api/applications`
+- `PATCH /api/applications/{application_id}`
+- `DELETE /api/applications/{application_id}`
+- `GET /api/applications/{application_id}/events`
+- `POST /api/applications/{application_id}/events`
+- `PATCH /api/selection-events/{event_id}`
+- `GET /api/applications/{application_id}/memos`
+- `POST /api/applications/{application_id}/memos`
+- `PATCH /api/selection-memos/{memo_id}`
+- `GET /api/students/me/schedule?from=...&to=...`
+- `GET /api/students/me/guidance-records`
+
+**DBとの関係：**
+- `companies`：企業マスタ
+- `applications`：生徒ごとの応募・選考状況
+- `selection_events`：面接・締切等の日程
+- `selection_memos`：選考メモ・振り返り
+- `student_activity_logs`：生徒による就活情報の更新履歴
+- `guidance_records`：教員からの指導記録（閲覧）
+
+**担当範囲：**
+- 上記HTML・CSS・JavaScript
+- REQ-01・REQ-02のRouter・Service・Schema
+- 生徒用予定取得API
+- 登録・更新・削除・権限の単体テスト
+- 教員画面担当者とステータス値・予定データ・活動履歴の定義を共有する
+
+### 6-6-5. 教員クラス選択画面
+
+**画面名：** 教員クラス選択画面  
+**HTML：** `frontend/pages/teacher-class-select.html`  
+**CSS：** `frontend/css/pages/teacher-class-select.css`  
+**JavaScript：** `frontend/js/pages/teacher-class-select.js`  
+**利用ロール：** teacher  
+**担当：** 担当者D（教員クラス選択担当）
+
+**目的：**
+ログイン中の教員が、自分に割り当てられた担当クラスから管理対象を選択する。
+
+**表示項目：**
+- 教員氏名
+- 担当クラス一覧
+- クラス名・学年・在籍生徒数
+- クラス選択ボタン
+- 担当クラスがない場合の案内
+
+**機能・操作：**
+1. ログイン中の教員に割り当てられたクラスだけを取得する。
+2. クラスごとの基本情報・在籍生徒数を表示する。
+3. クラスを選択すると、選択したclass_idを引き継いで教員ダッシュボードへ遷移する。
+4. 担当クラスがない場合は、管理者に割り当てを依頼する案内を表示する。
+5. 戻る・ログアウト操作を提供する。
+
+**権限・セキュリティ：**
+- `teacher_classes` に登録された担当クラスだけを表示する。
+- URLやJavaScriptから任意のclass_idを指定されても、以降のAPIで担当権限を再検証する。
+- 生徒・管理者は教員用画面へアクセスできない。
+
+**関連API候補：**
+- `GET /api/teacher/classes`
+- `GET /api/teacher/classes/{class_id}/summary`（必要に応じて）
+- `GET /api/auth/me`
+
+**DBとの関係：**
+- `users`：教員情報
+- `classes`：クラス情報
+- `teacher_classes`：教員と担当クラスの対応
+- `users.class_id`：生徒の所属クラス
+
+**担当範囲：**
+- 上記HTML・CSS・JavaScript
+- 担当クラス一覧取得APIのRouter・Service・Schema
+- 担当クラス以外を取得できないことのテスト
+- 教員ダッシュボード担当者へclass_idの受け渡し方法を共有する
+
+### 6-6-6. 教員ダッシュボード画面
+
+**画面名：** 教員ダッシュボード画面  
+**HTML：** `frontend/pages/teacher-dashboard.html`  
+**CSS：** `frontend/css/pages/teacher-dashboard.css`  
+**JavaScript：** `frontend/js/pages/teacher-dashboard.js`  
+**利用ロール：** teacher  
+**担当：** 担当者E（教員ダッシュボード・学生詳細担当）
+
+**目的：**
+教員が選択した担当クラスの就職活動状況を一覧・集計し、要フォロー学生や直近予定を把握して、必要な生徒の詳細確認・指導につなげる。REQ-03・REQ-04および追加2機能を担当する。
+
+**表示項目：**
+- 選択中のクラス名・学年
+- 在籍生徒数
+- 活動中の生徒数
+- 応募社数・内定社数・内定者数などの集計
+- 生徒一覧（氏名・応募社数・内定社数・選考状況・最終活動日）
+- 要フォロー学生数・要フォロー対象一覧
+- 直近7日間のクラス全体の面接・説明会・適性検査・提出締切等の予定
+- 予定の日付・時刻・企業名・生徒名・予定種別
+
+**機能・操作：**
+1. 選択中クラスの基本情報・就活状況を取得する。
+2. クラス全体の応募・内定等の集計を表示する。
+3. 生徒ごとの応募社数・内定社数・選考状況を一覧表示する。
+4. 生徒名検索、活動状況による絞り込み、応募社数・内定社数・最終活動日等による並び替えを行う。
+5. 要フォロー学生を一覧の上部または専用エリアで強調表示する。
+6. 要フォロー対象をクリックすると、対象生徒の詳細モーダルを開く。
+7. 直近スケジュールは担当クラスの生徒に紐づく予定を今日から7日間（今日を含む）取得し、日時順に表示する。
+8. 予定から対象生徒の詳細モーダルを開けるようにする。
+9. クラス切り替え操作でクラス選択画面へ戻る。
+10. データ取得中・データなし・APIエラーをそれぞれ区別して表示する。
+
+**要フォロー学生アラート仕様：**
+- 条件A：応募中の企業が0社。
+- 条件B：生徒本人による就活データの最終更新から14日以上経過。
+- AまたはBのどちらかに該当する生徒を要フォロー対象とする。
+- 「応募中」は、原則として applications.status が `applied`、`document_screening`、`aptitude_test`、`first_interview`、`second_interview`、`final_interview` のいずれかである状態とする。`interested` は応募前の検討段階、`offered` は内定、`rejected` は不採用、`withdrawn` は辞退として応募中社数に含めない。
+- 14日判定にはログイン日時ではなく、`student_activity_logs` に記録された生徒本人の就活データ更新日時を使用する。
+- 既存ビュー `vw_student_follow_up` は14日以上未更新の判定に利用できる。ただし「応募中0社」は applications の集計が必要なため、Service側でビューの結果と応募状況を統合して最終判定する。
+- 教員が担当するクラスの生徒だけを判定・表示する。
+- アラートには該当理由（応募中0社／14日以上更新なし／両方）を表示する。
+- 条件を解消した場合は次回取得時にアラートを解除する。アラート状態を別テーブルに重複保存しない。
+
+**直近スケジュール表示仕様：**
+- 対象期間は今日から7日間（今日を含む）。
+- `selection_events.status = 'scheduled'` の予定だけを対象とする。
+- `scheduled_at` の昇順で表示する。
+- 予定種別は説明会・書類提出締切・適性検査・面接・その他を表示上の日本語ラベルに変換する。
+- 生徒名・企業名・予定タイトル・日時を表示する。
+- 担当クラス外の生徒の予定を含めない。
+- 予定がない場合は空状態メッセージを表示する。
+
+**権限・セキュリティ：**
+- teacherロールのみアクセス可能とする。
+- class_idがログイン教員の担当クラスであることをAPI側で毎回確認する。
+- student_idを受け取る詳細APIも、対象生徒が担当クラスに所属することを検証する。
+- 集計値・アラート・スケジュールをフロントエンドだけで算出して権限判定しない。
+
+**関連API候補：**
+- `GET /api/teacher/dashboard?class_id={class_id}`
+- `GET /api/teacher/classes/{class_id}/students`
+- `GET /api/teacher/classes/{class_id}/follow-ups`
+- `GET /api/teacher/classes/{class_id}/schedule?from=...&to=...`
+- `GET /api/teacher/students/{student_id}`
+- `GET /api/teacher/students/{student_id}/guidance-records`
+- `POST /api/teacher/students/{student_id}/guidance-records`
+- `PATCH /api/teacher/guidance-records/{record_id}`
+
+**DBとの関係：**
+- `users`・`classes`・`teacher_classes`：担当クラス・生徒情報
+- `applications`：応募・選考状況・社数集計
+- `selection_events`：直近スケジュール
+- `student_activity_logs`・`vw_student_follow_up`：最終活動日・14日以上未更新判定
+- `guidance_records`：指導記録
+
+**担当範囲：**
+- 上記HTML・CSS・JavaScript
+- REQ-03・REQ-04のRouter・Service・Schema
+- 要フォロー判定・クラス予定取得API
+- 学生詳細モーダルの実装
+- ダッシュボード集計・アラート・予定・詳細表示のテスト
+- 生徒ホーム担当者と選考ステータス・予定・活動ログの共通定義を調整する
+
+### 6-6-7. 画面担当者の分担・共通作業ルール
+
+画面単位で担当者を分ける場合は、次の5担当を基本とする。実際の氏名・GitHubアカウントはチーム内で割り当てる。
+
+| 担当 | 対象画面・機能 | 主な責任 |
+|---|---|---|
+| 担当者A | `login.html`・`password-change.html` | 認証・ログイン・パスワード変更 |
+| 担当者B | `admin-users.html` | 管理者による教員・生徒アカウント管理 |
+| 担当者C | `student-home.html` | REQ-01・REQ-02・生徒向け直近スケジュール |
+| 担当者D | `teacher-class-select.html` | 担当クラス一覧・クラス選択 |
+| 担当者E | `teacher-dashboard.html`・`mdl-student-detail` | REQ-03・REQ-04・要フォローアラート・教員向け直近スケジュール |
+
+**担当者の作業範囲：**
+1. 担当画面の仕様・表示項目・操作を確認する。
+2. 担当画面のHTML・CSS・JavaScriptを作成する。
+3. 担当機能のAPI URL・HTTPメソッド・Request・Response・エラー形式を決める。
+4. `sql/` の既存テーブル・カラム・制約を確認する。
+5. 担当機能のModel・Schema・Service・Routerを実装する。
+6. API単体テストを行う。
+7. 画面からAPIを接続し、登録・取得・更新・削除を確認する。
+8. 権限・入力エラー・通信エラー・空データを確認する。
+9. 担当画面の結合テストを行い、Pull Requestを作成する。
+
+**ファイル競合を防ぐルール：**
+- 同じHTML・CSS・JavaScriptを複数担当者が同時に編集しない。
+- 生徒ホーム画面のREQ-01とREQ-02は同一画面を構成するため、画面ファイルの所有者は担当者Cに一本化する。機能を分担する場合も、画面統合の責任者は担当者Cとする。
+- 教員ダッシュボードと学生詳細モーダルは一体で動作するため、担当者Eが画面統合の責任を持つ。
+- `api.js`、`common.js`、共通CSS、DB共通接続、`main.py`、認証共通処理は画面担当者が独自判断で変更しない。
+- 共通ファイルの変更が必要な場合は、統括担当と関係する担当者の合意を得る。
+- API・DBの共通定義（ロール、選考ステータス、予定種別、活動ログ種別、JSONキー）は実装開始前に全担当者で固定する。
+- 担当者ごとにブランチを分け、mainへ直接pushしない。
+- 画面担当者が作成したAPIを別画面担当者が利用する場合、API仕様とサンプルレスポンスを共有してから接続する。
+
+**統括担当が管理すること：**
+- 画面・API・DBの共通定義
+- 管理者ロール追加など共通DB変更の調整
+- `main.py`・共通API通信・共通コンポーネントの統合
+- 担当者間のAPI接続・結合テスト
+- 仕様変更時の本書更新と全担当者への共有
 
 ------------------------------------------------------------------------
 
@@ -994,12 +1419,15 @@ sql/
 
 ## 11-2. 認証ルール
 
--   学生・教員のロールをサーバー側で判定する。
+-   管理者・学生・教員のロールをサーバー側で判定する。
 -   ロールの値やアカウント状態はDB定義を正とする。
+-   アカウントは管理者が事前作成・配布し、一般利用者向けの自己登録機能は設けない。
+-   現在の `sql/tables/02_users.sql` は `role ENUM('student', 'teacher')` のため、administratorロール追加のSQL変更が必要。変更前に統括担当が影響範囲を確認する。
 -   初回ログイン時はパスワード変更を要求する仕様とする。
 -   パスワードを平文で保存しない。安全なパスワードハッシュを使用する。
 -   認証失敗時に内部情報やパスワードの存在を推測できる詳細を表示しない。
 -   ログアウト時はサーバー側の認証状態も無効化する。
+-   管理者はアカウント管理機能を利用できる。教員・生徒の業務データへのアクセス範囲は管理者権限として別途明示する。
 -   教員は担当クラスの学生情報だけを参照できるようにする。
 -   学生は自分自身の応募・選考情報だけを操作できるようにする。
 -   URLを直接入力しても、サーバー側の認可を通過しなければデータを取得できないようにする。
@@ -1100,6 +1528,34 @@ API候補：
   PATCH                   `/api/teacher/students/{student_id}/memos/{memo_id}`   指導記録更新
   ------------------------------------------------------------------------------------------------------
 
+## 管理者：アカウント管理
+
+目的：
+- 管理者が教員・生徒アカウントを事前に作成して配布する。
+- 生徒のクラス所属と教員の担当クラスを管理する。
+- アカウントの有効・無効と初期パスワード再設定を管理する。
+- 一般利用者向けの自己登録は提供しない。
+
+主なUI： `admin-users.html`、アカウント登録・編集・パスワード再設定モーダル
+
+API候補：
+
+| メソッド | URL | 用途 |
+|---|---|---|
+| GET | `/api/admin/users` | アカウント一覧・検索 |
+| POST | `/api/admin/users` | 教員・生徒アカウント作成 |
+| PATCH | `/api/admin/users/{user_id}` | アカウント情報更新 |
+| PATCH | `/api/admin/users/{user_id}/status` | 有効・無効の切り替え |
+| POST | `/api/admin/users/{user_id}/password-reset` | 初期パスワード再設定 |
+| GET | `/api/teacher/classes` | 教員の担当クラス取得 |
+| GET | `/api/classes` | クラス一覧取得 |
+
+注意事項：
+- administratorロールの認可をサーバー側で必ず検証する。
+- 管理者自身の初期作成方法は安全な初期セットアップ手順として別途定義する。
+- 現在のusers.roleにadministratorが存在しないため、SQL変更が必要。
+- APIの最終仕様と担当クラス更新方法は、既存SQLの制約を確認して確定する。
+
 ## 認証機能
 
 主なUI： - `layout-auth` - `ui-brand-logo` - `ui-class-card`
@@ -1121,32 +1577,29 @@ API候補：
 
 # 13. 画面・API・DBの対応関係
 
-機能を実装するときは、画面・API・DBの関係を明確にする。
+機能を実装するときは、画面・API・DBの関係を明確にする。以下のDB名はtomottiブランチの `sql/` を確認したうえで記載している。実際のカラム・制約・結合条件はSQL定義を正とする。
 
-  -------------------------------------------------------------------------------------
-  機能              画面                   API                       DB候補
-  ----------------- ---------------------- ------------------------- ------------------
-  REQ-01            `student-home`         companies / applications  companies /
-                                                                     applications
+| 機能 | 画面 | API・関連リソース | DB・ビュー |
+|---|---|---|---|
+| 認証 | `login.html` | `/api/auth/login`、`/api/auth/me`、`/api/auth/logout` | `users` |
+| パスワード変更 | `password-change.html` | `/api/auth/password` | `users` |
+| 管理者アカウント管理 | `admin-users.html` | `/api/admin/users`、`/api/classes` | `users`、`classes`、`teacher_classes` |
+| REQ-01 企業登録・応募管理 | `student-home.html` | `/api/companies`、`/api/applications` | `companies`、`applications` |
+| REQ-02 選考メモ・振り返り | `student-home.html` 内 `mdl-memo-edit` | `/api/applications/{application_id}/memos`、選考イベントAPI | `selection_events`、`selection_memos` |
+| 生徒向け直近スケジュール | `student-home.html` | `/api/students/me/schedule` | `selection_events`、`applications` |
+| 教員クラス選択 | `teacher-class-select.html` | `/api/teacher/classes` | `users`、`classes`、`teacher_classes` |
+| REQ-03 進捗ダッシュボード | `teacher-dashboard.html` | `/api/teacher/dashboard`、`/api/teacher/classes/{class_id}/students` | `users`、`applications`、`classes` |
+| 要フォロー学生アラート | `teacher-dashboard.html` | `/api/teacher/classes/{class_id}/follow-ups` | `applications`、`student_activity_logs`、`vw_student_follow_up` |
+| 教員向け直近スケジュール | `teacher-dashboard.html` | `/api/teacher/classes/{class_id}/schedule` | `selection_events`、`applications`、`users` |
+| REQ-04 学生詳細・指導記録 | `teacher-dashboard.html` 内 `mdl-student-detail` | `/api/teacher/students/{student_id}`、`/api/teacher/students/{student_id}/guidance-records` | `users`、`applications`、`selection_events`、`selection_memos`、`guidance_records` |
 
-  REQ-02            `student-home` 内の    applications/{id}/memos   selection_memos
-                    `mdl-memo-edit`                                  
+- 同じ情報を複数のテーブルに重複保存しない。
+- APIのレスポンスに含める情報は、画面で必要な項目に限定する。
+- 要フォローアラートの「応募中0社」はapplicationsのステータス集計、「14日以上未更新」は既存ビューを利用し、Serviceで統合する。
+- 直近スケジュールはselection_eventsを基準に取得し、applications・companies・usersを結合して画面表示に必要な情報を返す。
+- 管理者ロール追加は現行SQLに含まれていないため、実装前にDB変更が必要。
 
-  REQ-03            `teacher-dashboard`    teacher/dashboard         classes / users /
-                                                                     applications
-
-  REQ-04            `teacher-dashboard`    teacher/students /        guidance_records
-                    内の                   guidance-records          
-                    `mdl-student-detail`                             
-
-  認証              `login`                auth                      users
-  -------------------------------------------------------------------------------------
-
-※ 上記のDB候補は関連を示すためのものであり、実際の結合条件・カラムは
-`sql/`
-を参照する。画面名は独立HTMLファイル名から拡張子を除いた名称で表す。
-
-同じ情報を複数のテーブルに重複保存しない。APIのレスポンスに含める情報は、画面で必要な項目に限定する。
+------------------------------------------------------------------------
 
 ------------------------------------------------------------------------
 
