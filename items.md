@@ -765,9 +765,8 @@ HTMLからの読み込み例：
 
 **DB変更内容：**
 - `sql/tables/02_users.sql` にadministratorロール、`must_change_password`、`created_by_user_id` を反映済み。
-- 既存DB用の変更SQLは `sql/migrations/01_add_admin_account_support.sql`。
 - ローカル開発用の管理者seedは `sql/seeds/02_users.sql` で用意する。
-- `auth_sessions` の新規DB定義は `sql/tables/10_auth_sessions.sql`、既存DB用Migrationは `sql/migrations/02_add_auth_sessions.sql`。
+- `auth_sessions` は新規DB用テーブル定義 `sql/tables/10_auth_sessions.sql` に含める。
 
 **担当範囲：**
 - 上記HTML・CSS・JavaScript
@@ -1410,12 +1409,10 @@ sql/
 ## 10-4. SQLファイルの管理
 
 - テーブル定義（新規DB構築用）は `sql/tables/` に配置する。
-- 既存DBへの構造変更は `sql/migrations/` に追加し、適用済みmigrationを再実行しない。
 - ビュー定義は `sql/views/` に配置する。
 - 初期・ローカル開発用データは `sql/seeds/` に配置する。
 - SQL変更後はModel・Service・Schema・APIとの整合性を確認する。
-- 本番・共有環境のDBを変更する前に、バックアップ・変更内容・影響範囲・ロールバック方法を確認する。
-- `CREATE TABLE IF NOT EXISTS` は既存テーブルのカラムを更新しない。既存DBには対応するmigrationを適用する。
+- SQLテーブル定義は新規DBへの初回構築を前提とし、`CREATE TABLE` を使用する。
 
 ------------------------------------------------------------------------
 
@@ -1453,7 +1450,6 @@ sql/
 
 - ユーザー情報・ロール・初回変更状態・作成者は `sql/tables/02_users.sql` を確認する。
 - 教員と担当クラスの関係は `sql/tables/03_teacher_classes.sql` を確認する。
-- 既存DBへの変更は `sql/migrations/01_add_admin_account_support.sql` を一度だけ適用する。
 - ローカル開発用の初期管理者は `sql/seeds/02_users.sql` の `admin01`（初期パスワード `JsmTest123!`）を使用できる。これはローカル専用であり、本番環境では使用しない。
 - テーブル構造を推測して認証処理を実装しない。
 
