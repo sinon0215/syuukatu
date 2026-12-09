@@ -1,5 +1,5 @@
 -- selection_memos: 選考ごとの記録・振り返り
-CREATE TABLE IF NOT EXISTS selection_memos (
+CREATE TABLE selection_memos (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     application_id INT UNSIGNED NOT NULL,
     event_id INT UNSIGNED NULL,
