@@ -1,5 +1,5 @@
 -- companies: 企業マスタ
-CREATE TABLE IF NOT EXISTS companies (
+CREATE TABLE companies (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     company_name VARCHAR(200) NOT NULL,
     industry VARCHAR(100) NULL,
