@@ -1,5 +1,5 @@
 -- applications: 学生ごとの応募・選考管理
-CREATE TABLE IF NOT EXISTS applications (
+CREATE TABLE applications (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     student_id INT UNSIGNED NOT NULL,
     company_id INT UNSIGNED NOT NULL,
