@@ -761,6 +761,7 @@ HTMLからの読み込み例：
 - `teacher_classes`：教員と担当クラスの対応
 - `users.class_id`：生徒の所属クラス
 - `users.created_by_user_id`：アカウントを作成した管理者
+- `auth_sessions`：ログインセッションのトークンハッシュ・有効期限。ログアウト、パスワード変更、アカウント無効化時にサーバー側で失効させる
 
 **DB変更内容：**
 - `sql/tables/02_users.sql` にadministratorロール、`must_change_password`、`created_by_user_id` を反映済み。
@@ -1598,8 +1599,8 @@ API候補：
 
 | 機能 | 画面 | API・関連リソース | DB・ビュー |
 |---|---|---|---|
-| 認証 | `login.html` | `/api/auth/login`、`/api/auth/me`、`/api/auth/logout` | `users` |
-| パスワード変更 | `password-change.html` | `/api/auth/password` | `users` |
+| 認証 | `login.html` | `/api/auth/login`、`/api/auth/me`、`/api/auth/logout` | `users`、`auth_sessions` |
+| パスワード変更 | `password-change.html` | `/api/auth/password` | `users`、`auth_sessions` |
 | 管理者アカウント管理 | `admin-users.html` | `/api/admin/users`、`/api/classes` | `users`、`classes`、`teacher_classes` |
 | REQ-01 企業登録・応募管理 | `student-home.html` | `/api/companies`、`/api/applications` | `companies`、`applications` |
 | REQ-02 選考メモ・振り返り | `student-home.html` 内 `mdl-memo-edit` | `/api/applications/{application_id}/memos`、選考イベントAPI | `selection_events`、`selection_memos` |
