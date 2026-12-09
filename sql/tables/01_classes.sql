@@ -1,5 +1,5 @@
 -- classes: 学年・クラス
-CREATE TABLE IF NOT EXISTS classes (
+CREATE TABLE classes (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     class_name VARCHAR(100) NOT NULL,
     school_year SMALLINT UNSIGNED NOT NULL,
