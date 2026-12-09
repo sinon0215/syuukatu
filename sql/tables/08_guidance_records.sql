@@ -1,5 +1,5 @@
 -- guidance_records: 教員から学生への指導記録
-CREATE TABLE IF NOT EXISTS guidance_records (
+CREATE TABLE guidance_records (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     student_id INT UNSIGNED NOT NULL,
     teacher_id INT UNSIGNED NOT NULL,
