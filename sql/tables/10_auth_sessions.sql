@@ -1,5 +1,5 @@
 -- auth_sessions: ログアウト時に失効できるサーバー管理セッション
-CREATE TABLE IF NOT EXISTS auth_sessions (
+CREATE TABLE auth_sessions (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     user_id INT UNSIGNED NOT NULL,
     token_hash CHAR(64) NOT NULL,
