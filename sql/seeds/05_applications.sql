@@ -1,4 +1,4 @@
--- 仮データ: 応募・選考状況
+-- 開発用初期データ: 応募・選考状況
 INSERT INTO applications
     (id, student_id, company_id, position_name, status, applied_at, notes)
 VALUES
@@ -9,11 +9,4 @@ VALUES
 (5, 4, 5, '技術職', 'interested', NULL, '企業研究中'),
 (6, 5, 1, 'システムエンジニア', 'aptitude_test', '2026-11-18', '適性検査の案内あり'),
 (7, 6, 2, 'プログラマー', 'second_interview', '2026-11-05', '二次面接予定'),
-(8, 7, 3, 'ネットワークエンジニア', 'rejected', '2026-10-15', '選考終了')
-ON DUPLICATE KEY UPDATE
-    student_id = VALUES(student_id),
-    company_id = VALUES(company_id),
-    position_name = VALUES(position_name),
-    status = VALUES(status),
-    applied_at = VALUES(applied_at),
-    notes = VALUES(notes);
+(8, 7, 3, 'ネットワークエンジニア', 'rejected', '2026-10-15', '選考終了');
