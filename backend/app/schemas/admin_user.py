@@ -1,5 +1,10 @@
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator, field_validator
 import re
+
+def validate_email(value: str | None) -> str | None:
+    if value is not None and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", value):
+        raise ValueError("メールアドレスの形式が正しくありません")
+    return value
 
 class AdminUserCreate(BaseModel):
     login_id: str = Field(min_length=3, max_length=100, pattern=r"^[A-Za-z0-9._-]+$")
@@ -10,10 +15,13 @@ class AdminUserCreate(BaseModel):
     class_ids: list[int] = Field(default_factory=list)
     initial_password: str = Field(min_length=10, max_length=128)
 
+    @field_validator("email")
+    @classmethod
+    def email_format(cls, value):
+        return validate_email(value)
+
     @model_validator(mode="after")
-    def validate_fields(self):
-        if self.email is not None and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", self.email):
-            raise ValueError("メールアドレスの形式が正しくありません")
+    def validate_class_assignment(self):
         if self.role == "student" and self.class_id is None:
             raise ValueError("学生アカウントにはclass_idが必要です")
         if self.role == "teacher" and self.class_id is not None:
@@ -30,6 +38,11 @@ class AdminUserUpdate(BaseModel):
     class_id: int | None = Field(default=None, gt=0)
     class_ids: list[int] | None = None
 
+    @field_validator("email")
+    @classmethod
+    def email_format(cls, value):
+        return validate_email(value)
+
 class AdminUserStatusUpdate(BaseModel):
     account_status: str = Field(pattern=r"^(active|inactive)$")
 
@@ -37,6 +50,7 @@ class AdminUserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
     class_id: int | None
+    class_ids: list[int]
     login_id: str
     email: str | None
     full_name: str
