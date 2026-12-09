@@ -45,7 +45,7 @@ def login(payload: LoginRequest, response: Response, db: Session = Depends(get_d
         httponly=True,
         secure=COOKIE_SECURE,
         samesite="strict",
-        expires=expires_at,
+        max_age=auth_service.SESSION_HOURS * 60 * 60,
         path="/",
     )
     return {"success": True, "message": "ログインしました", "data": AuthUserResponse.model_validate(user).model_dump()}
