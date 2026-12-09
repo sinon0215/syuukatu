@@ -284,65 +284,70 @@ EXIT;
 
 ※ パスワードは各自で設定してください。安易なパスワードは使用せず、他人に共有しないでください。
 
-## 5-5. テーブルの作成・既存DBの更新
+## 5-4. テーブル・初期データ・ビューの作成
 
-このプロジェクトでは、テーブル定義を `sql/tables/`、既存DBへの構造変更を `sql/migrations/`、初期データを `sql/seeds/` で管理します。
+このプロジェクトのDBは、新規に作成した空のデータベースへSQLを順番に実行して構築します。
 
-**新しくDBを構築する場合**
+SQLファイルは次の順番で実行します。
 
-1. 5-2、5-3で作成した `jsmsystem` データベースに接続します。
-2. `sql/tables/` 内のSQLをファイル番号順に実行し、テーブルを作成します。
-3. 必要な開発用初期データがある場合のみ、`sql/seeds/` 内のSQLを実行します。
+1. sql/tables/：テーブル定義
+2. sql/seeds/：開発用の初期データ
+3. sql/views/：集計ビュー
 
-例：
-
-```bash
-cd ~/jsmsystem
-mariadb -u jsmsystem_user -p jsmsystem < sql/tables/01_classes.sql
-```
-
-同様に、残りのテーブル定義SQLも番号順に実行してください。初期データを投入する場合は、テーブル作成後に `sql/seeds/` のSQLを番号順に実行します。
-
-**すでにDBを作成済みの場合**
-
-今回の管理者アカウント・セッション管理の変更を既存DBに反映するには、次の順番でマイグレーションを実行します。
+プロジェクトのルートディレクトリで、以下を実行してください。
 
 ```bash
 cd ~/jsmsystem
-mariadb -u jsmsystem_user -p jsmsystem < sql/migrations/01_add_admin_account_support.sql
-mariadb -u jsmsystem_user -p jsmsystem < sql/migrations/02_add_auth_sessions.sql
+cat sql/tables/*.sql | mariadb -u jsmsystem_user -p jsmsystem
+cat sql/seeds/*.sql | mariadb -u jsmsystem_user -p jsmsystem
+mariadb -u jsmsystem_user -p jsmsystem < sql/views/vw_student_follow_up.sql
 ```
 
-- `01_add_admin_account_support.sql`：管理者ロール、初回パスワード変更フラグ、アカウント作成者情報を追加します。
-- `02_add_auth_sessions.sql`：サーバー側でログインセッションを管理するテーブルを追加します。
+各コマンドでMariaDBユーザーのパスワードを入力します。SQLファイルは番号順に実行されるため、ファイル名の番号は変更しないでください。
 
-**注意事項**
+**テーブル定義の内容**
 
-- マイグレーションは既存DBに対して、それぞれ一度だけ実行してください。二度目の実行では、列やテーブルがすでに存在するためエラーになる場合があります。
-- 新規DBに `sql/tables/` の定義をすべて適用した場合、同じ変更を `sql/migrations/` から重ねて適用しないでください。
-- SQLファイルの実行前に、対象DB名と接続先を確認してください。
-- 開発用シードデータと本番用アカウント情報を混同しないでください。初期管理者の認証情報を本番環境でそのまま使用してはいけません。
+- 管理者・学生・教員のロール
+- 初回ログイン時のパスワード変更フラグ
+- アカウント作成者を記録する created_by_user_id
+- ログイン状態をサーバー側で管理する auth_sessions
+- 学生の活動履歴・教員の指導記録・選考日程などの各テーブル
 
-## 5-4. データベースへの接続確認
+これらはすべて sql/tables/ 内の定義に含まれています。
+
+**初期データについて**
+
+sql/seeds/02_users.sql には、ローカル開発用の初期管理者とテストユーザーが登録されています。
+
+| 種別 | ログインID | 初期パスワード |
+|---|---|---|
+| 管理者 | admin01 | JsmTest123! |
+| 教員 | teacher01 | JsmTest123! |
+| 学生 | student01 ～ student06 | JsmTest123! |
+
+これらは開発・動作確認専用のアカウントです。本番環境でこの固定アカウントやパスワードを使用しないでください。管理者アカウントは初回ログイン時にパスワード変更が必要です。
+
+## 5-5. データベースへの接続確認
+
+テーブル・初期データ・ビューの作成後、DBへ接続できることを確認します。
 
 ```bash
 mariadb -u jsmsystem_user -p jsmsystem
 ```
 
-設定したパスワードを入力します。
-
-接続できたら、以下を実行します。
+ログイン後、以下を実行します。
 
 ```sql
 SELECT DATABASE();
+SHOW TABLES;
+SELECT COUNT(*) FROM users;
 ```
 
-`jsmsystem` と表示されれば接続成功です。
+SELECT DATABASE() の結果が jsmsystem であり、テーブル一覧とユーザー件数が表示されれば、DBの初期構築は完了です。
 
 ```sql
 EXIT;
 ```
-
 ---
 
 # 6. 環境変数（.env）の設定
@@ -375,7 +380,7 @@ DB_NAME=jsmsystem
 
 ## 6-2. .envの管理
 
-現時点では、リポジトリに `.env.example` はありません。`.env` は各自で新規作成し、6-1の設定値を記入してください。
+`.env` は各自で新規作成し、6-1の設定値を記入してください。
 
 **注意：.envにはパスワードが含まれるため、GitHubにアップロードしないでください。**
 
@@ -423,8 +428,10 @@ jsmsystem/
 │   │   └── main.js
 │   └── images/
 ├── sql/
+│   ├── tables/
+│   ├── seeds/
+│   └── views/
 ├── .env
-├── .env.example
 ├── .gitignore
 └── requirements.txt
 ```
@@ -719,7 +726,9 @@ uvicorn app.main:app --reload
 - [ ] jsmsystemデータベースを作成できた
 - [ ] `.env` を設定できた
 - [ ] SQLAlchemyからDBに接続できた
-- [ ] 必要なDBテーブル・マイグレーションを適用できた
+- [ ] sql/tables のテーブルを作成できた
+- [ ] sql/seeds の初期データを投入できた
+- [ ] sql/views のビューを作成できた
 - [ ] FastAPIを起動できた
 - [ ] `/api/health` と `/docs` を確認できた
 - [ ] 個人用ブランチを作成できた
