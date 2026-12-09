@@ -1,5 +1,5 @@
 -- selection_events: 説明会・締切・試験・面接などの日程
-CREATE TABLE IF NOT EXISTS selection_events (
+CREATE TABLE selection_events (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     application_id INT UNSIGNED NOT NULL,
     event_type ENUM(
