@@ -756,12 +756,16 @@ HTMLからの読み込み例：
 - 教員担当クラスの登録・更新APIは、実際のDB制約を確認して確定する。
 
 **DBとの関係：**
-- `users`：ログインID・パスワードハッシュ・氏名・ロール・アカウント状態
+- `users`：ログインID・パスワードハッシュ・氏名・ロール・アカウント状態・初回パスワード変更状態・作成者
 - `classes`：クラス情報
 - `teacher_classes`：教員と担当クラスの対応
+- `users.class_id`：生徒の所属クラス
+- `users.created_by_user_id`：アカウントを作成した管理者
 
-**既存DBとの不整合・要対応：**
-現在の `sql/tables/02_users.sql` の `role` は `ENUM('student', 'teacher')` であり、administratorが定義されていない。管理者ログインを実装する前に、管理者ロールを安全に追加するSQL変更と、初期管理者の作成手順を設計・レビューすること。画面担当者が独自判断でSQLを変更しない。
+**DB変更内容：**
+- `sql/tables/02_users.sql` にadministratorロール、`must_change_password`、`created_by_user_id` を反映済み。
+- 既存DB用の変更SQLは `sql/migrations/01_add_admin_account_support.sql`。
+- ローカル開発用の管理者seedは `sql/seeds/02_users.sql` に追加する。
 
 **担当範囲：**
 - 上記HTML・CSS・JavaScript
@@ -1399,22 +1403,7 @@ sql/
 - `users.created_by_user_id` はアカウントを作成した管理者を記録する。初期管理者はNULLとする。
 - アカウント無効化は `users.account_status` を使用し、原則として物理削除しない。
 
-1.  `classes`
-2.  `users`
-3.  `teacher_classes`
-4.  `companies`
-5.  `applications`
-6.  `selection_events`
-7.  `selection_memos`
-8.  `guidance_records`
-9.  `student_activity_logs`
-
-ビュー：
-
--   `vw_student_follow_up`
-
-※
-テーブルの詳細なカラム・型・制約は必ず該当するSQLファイルを確認する。本一覧はテーブルの存在を示すものであり、カラム仕様の代わりにはならない。
+※ テーブルの詳細なカラム・型・制約は必ず該当するSQLファイルを確認する。本一覧はテーブルの存在を示すものであり、カラム仕様の代わりにはならない。
 
 ## 10-4. SQLファイルの管理
 
@@ -1580,8 +1569,8 @@ API候補：
 
 注意事項：
 - administratorロールの認可をサーバー側で必ず検証する。
-- 管理者自身の初期作成方法は安全な初期セットアップ手順として別途定義する。
-- 現在のusers.roleにadministratorが存在しないため、SQL変更が必要。
+- ローカル開発用の初期管理者はseedで用意する。本番環境では固定の初期パスワードを使わず、安全な初期セットアップ手順で作成する。
+- 管理者画面から作成できるロールはteacherとstudentに限定する。
 - APIの最終仕様と担当クラス更新方法は、既存SQLの制約を確認して確定する。
 
 ## 認証機能
