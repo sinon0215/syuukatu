@@ -1,5 +1,5 @@
 -- teacher_classes: 教員と担当クラスの対応
-CREATE TABLE IF NOT EXISTS teacher_classes (
+CREATE TABLE teacher_classes (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     teacher_id INT UNSIGNED NOT NULL,
     class_id INT UNSIGNED NOT NULL,
