@@ -1,8 +1,10 @@
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.routers import auth, admin_users, classes
 
@@ -23,6 +25,33 @@ app.include_router(auth.router)
 app.include_router(admin_users.router)
 app.include_router(classes.admin_router)
 app.include_router(classes.teacher_router)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    if isinstance(exc.detail, str):
+        message = exc.detail
+        data = None
+    else:
+        message = "リクエストを処理できませんでした"
+        data = exc.detail
+    return JSONResponse(
+        status_code=exc.status_code,
+        headers=exc.headers,
+        content={"success": False, "message": message, "data": data},
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    return JSONResponse(
+        status_code=422,
+        content={
+            "success": False,
+            "message": "入力内容が正しくありません",
+            "data": exc.errors(),
+        },
+    )
 
 
 @app.get("/", include_in_schema=False)
