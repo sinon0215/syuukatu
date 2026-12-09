@@ -1,5 +1,5 @@
 -- users: 管理者・学生・教員アカウント
-CREATE TABLE IF NOT EXISTS users (
+CREATE TABLE users (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     class_id INT UNSIGNED NULL,
     login_id VARCHAR(100) NOT NULL,
