@@ -753,7 +753,7 @@ HTMLからの読み込み例：
 - `POST /api/admin/users/{user_id}/password-reset`
 - `GET /api/classes`
 - `GET /api/teacher/classes`
-- 教員担当クラスの登録・更新APIは、実際のDB制約を確認して確定する。
+- 教員の担当クラスは `PATCH /api/admin/users/{user_id}` の `class_ids` で一括更新する。担当クラス一覧は `GET /api/teacher/classes` で取得する。
 
 **DBとの関係：**
 - `users`：ログインID・パスワードハッシュ・氏名・ロール・アカウント状態・初回パスワード変更状態・作成者
@@ -766,7 +766,8 @@ HTMLからの読み込み例：
 **DB変更内容：**
 - `sql/tables/02_users.sql` にadministratorロール、`must_change_password`、`created_by_user_id` を反映済み。
 - 既存DB用の変更SQLは `sql/migrations/01_add_admin_account_support.sql`。
-- ローカル開発用の管理者seedは `sql/seeds/02_users.sql` に追加する。
+- ローカル開発用の管理者seedは `sql/seeds/02_users.sql` で用意する。
+- `auth_sessions` の新規DB定義は `sql/tables/10_auth_sessions.sql`、既存DB用Migrationは `sql/migrations/02_add_auth_sessions.sql`。
 
 **担当範囲：**
 - 上記HTML・CSS・JavaScript
