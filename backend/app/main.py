@@ -74,6 +74,16 @@ def root():
     return FileResponse(FRONTEND_DIR / "pages" / "index.html")
 
 
+
+@app.get("/teacher/class-select", include_in_schema=False)
+def teacher_class_select_page():
+    return FileResponse(FRONTEND_DIR / "pages" / "teacher-class-select.html")
+
+
+@app.get("/teacher/dashboard", include_in_schema=False)
+def teacher_dashboard_page():
+    return FileResponse(FRONTEND_DIR / "pages" / "teacher-dashboard.html")
+
 @app.get("/api/health")
 def health_check():
     return {"success": True, "message": "API is running", "data": {"status": "healthy"}}
