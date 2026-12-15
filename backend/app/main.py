@@ -7,7 +7,15 @@ from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 import app.models  # ORMモデルをすべて登録する
-from app.routers import auth, admin_users, classes
+from app.routers import (
+    auth,
+    admin_users,
+    classes,
+    companies,
+    applications,
+    students,
+    teacher_dashboard,
+)
 
 app = FastAPI(
     title="jsmsystem API",
@@ -26,6 +34,12 @@ app.include_router(auth.router)
 app.include_router(admin_users.router)
 app.include_router(classes.admin_router)
 app.include_router(classes.teacher_router)
+app.include_router(companies.router)
+app.include_router(applications.router)
+app.include_router(applications.events_router)
+app.include_router(applications.memos_router)
+app.include_router(students.router)
+app.include_router(teacher_dashboard.router)
 
 
 @app.exception_handler(StarletteHTTPException)
