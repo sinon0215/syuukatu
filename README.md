@@ -83,13 +83,13 @@ cd ~
 次に、以下を実行します。
 
 ```bash
-git clone https://github.com/sinon0215/syuukatu.git
+git clone https://github.com/sinon0215/syuukatu.git jsmsystem
 ```
 
-プロジェクトのフォルダに移動します。
+末尾の `jsmsystem` は、ローカルに作成するフォルダ名です。プロジェクトのフォルダに移動します。
 
 ```bash
-cd jsmsystem
+cd ~/jsmsystem
 ```
 
 GitHubとの接続先を確認します。
@@ -191,6 +191,32 @@ pip install -r requirements.txt
 
 これにより、requirements.txtに記載されたライブラリがインストールされます。
 
+インストール結果を確認します。
+
+```bash
+python -m pip show argon2-cffi
+```
+
+パッケージ情報が表示されればインストールされています。今回追加した認証処理では、Argon2idによるパスワードハッシュ化に `argon2-cffi` を使用します。
+
+Pythonから実際に読み込めることも確認します。
+
+```bash
+python -c "from argon2 import PasswordHasher; print('Argon2 OK')"
+```
+
+`Argon2 OK` と表示されれば読み込み確認は成功です。`ModuleNotFoundError: No module named 'argon2'` が表示された場合は、仮想環境が有効か確認したうえで、次を実行してください。
+
+```bash
+python -m pip install argon2-cffi
+```
+
+依存ライブラリを追加・変更した場合は、原則として `requirements.txt` を更新し、他のメンバーも次のコマンドで同じ環境を再現できるようにしてください。
+
+```bash
+python -m pip install -r requirements.txt
+```
+
 ---
 
 # 5. MariaDBの構築
@@ -258,26 +284,72 @@ EXIT;
 
 ※ パスワードは各自で設定してください。安易なパスワードは使用せず、他人に共有しないでください。
 
-## 5-4. データベースへの接続確認
+## 5-4. テーブル・初期データ・ビューの作成
+
+このプロジェクトのDBは、新規に作成した空のデータベースへSQLを順番に実行して構築します。
+
+SQLファイルは次の順番で実行します。
+
+1. sql/tables/：テーブル定義
+2. sql/seeds/：開発用の初期データ
+3. sql/views/：集計ビュー
+
+プロジェクトのルートディレクトリで、以下を実行してください。
+
+```bash
+cd ~/jsmsystem
+cat sql/tables/*.sql | mariadb -u jsmsystem_user -p jsmsystem
+cat sql/seeds/*.sql | mariadb -u jsmsystem_user -p jsmsystem
+mariadb -u jsmsystem_user -p jsmsystem < sql/views/vw_student_follow_up.sql
+```
+
+各コマンドでMariaDBユーザーのパスワードを入力します。SQLファイルは番号順に実行されるため、ファイル名の番号は変更しないでください。
+
+これらのSQLは新規作成した空のデータベースに対して一度だけ実行してください。テーブル作成や初期データ投入を同じDBに繰り返すと、重複エラーになります。
+
+**テーブル定義の内容**
+
+- 管理者・学生・教員のロール
+- 初回ログイン時のパスワード変更フラグ
+- アカウント作成者を記録する created_by_user_id
+- ログイン状態をサーバー側で管理する auth_sessions
+- 学生の活動履歴・教員の指導記録・選考日程などの各テーブル
+
+これらはすべて sql/tables/ 内の定義に含まれています。
+
+**初期データについて**
+
+sql/seeds/02_users.sql には、ローカル開発用の初期管理者とテストユーザーが登録されています。
+
+| 種別 | ログインID | 初期パスワード |
+|---|---|---|
+| 管理者 | admin01 | JsmTest123! |
+| 教員 | teacher01 | JsmTest123! |
+| 学生 | student01 ～ student06 | JsmTest123! |
+
+これらは開発・動作確認専用のアカウントです。本番環境でこの固定アカウントやパスワードを使用しないでください。管理者アカウントは初回ログイン時にパスワード変更が必要です。
+
+## 5-5. データベースへの接続確認
+
+テーブル・初期データ・ビューの作成後、DBへ接続できることを確認します。
 
 ```bash
 mariadb -u jsmsystem_user -p jsmsystem
 ```
 
-設定したパスワードを入力します。
-
-接続できたら、以下を実行します。
+ログイン後、以下を実行します。
 
 ```sql
 SELECT DATABASE();
+SHOW TABLES;
+SELECT COUNT(*) FROM users;
 ```
 
-`jsmsystem` と表示されれば接続成功です。
+SELECT DATABASE() の結果が jsmsystem であり、テーブル一覧とユーザー件数が表示されれば、DBの初期構築は完了です。
 
 ```sql
 EXIT;
 ```
-
 ---
 
 # 6. 環境変数（.env）の設定
@@ -308,17 +380,9 @@ DB_NAME=jsmsystem
 
 ※ `DB_PASSWORD` はMariaDBのユーザー作成時に設定したパスワードと一致させてください。
 
-## 6-2. .env.exampleについて
+## 6-2. .envの管理
 
-チーム内で共有するため、`.env.example` を用意しています。
-
-必要に応じてコピーして `.env` を作成してください。
-
-```bash
-cp .env.example .env
-```
-
-コピー後、`.env` のパスワードを自分の設定に変更してください。
+`.env` は各自で新規作成し、6-1の設定値を記入してください。
 
 **注意：.envにはパスワードが含まれるため、GitHubにアップロードしないでください。**
 
@@ -366,8 +430,10 @@ jsmsystem/
 │   │   └── main.js
 │   └── images/
 ├── sql/
+│   ├── tables/
+│   ├── seeds/
+│   └── views/
 ├── .env
-├── .env.example
 ├── .gitignore
 └── requirements.txt
 ```
@@ -426,6 +492,29 @@ uvicorn app.main:app --reload
 | http://127.0.0.1:8000/docs | APIドキュメント |
 
 画面が表示され、APIのヘルスチェックが正常に返ってくれば基本環境の構築は完了です。
+
+`/api/health` はAPIサーバーの稼働確認です。DB接続の確認とは別なので、DBについては8章の接続テストも実行してください。
+
+## 9-3. 認証APIの確認
+
+認証APIはSwagger UIから確認できます。
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+現在実装されている主な認証APIは次のとおりです。
+
+| メソッド | URL | 内容 |
+|---|---|---|
+| POST | `/api/auth/login` | ログインしてセッションCookieを発行 |
+| GET | `/api/auth/me` | ログイン中のユーザー情報を取得 |
+| POST | `/api/auth/logout` | ログアウトしてセッションを無効化 |
+| POST | `/api/auth/password` | パスワードを変更 |
+
+ログインにはDBに登録済みの有効なアカウントが必要です。管理者・学生・教員のアカウント情報は、DBの初期データまたは管理者によるアカウント作成で準備してください。初回パスワード変更が必要なアカウントは、パスワード変更が完了するまで通常の認証必須機能を利用できません。
+
+※ APIの実装状況や入力項目は変更される場合があります。Swagger UIに表示される最新の定義を確認してください。
 
 サーバーを停止するときは、ターミナルで `Ctrl + C` を押します。
 
@@ -496,6 +585,23 @@ git commit -m "変更内容を記述"
 ```bash
 git commit -m "ログイン画面を作成"
 ```
+
+**コミットメッセージのルール**
+
+- コミットメッセージは、固有名詞・製品名・技術名などを除き、日本語で記述します。
+- 変更内容が分かるように「何を追加・修正・削除したか」を簡潔に書きます。
+- 英語だけのメッセージや、内容が分からない「update」「fix」だけのメッセージは避けてください。
+- ブランチ名やファイル名など、識別のために必要な固有名詞はそのまま使用できます。
+
+例：
+
+```bash
+git commit -m "管理者ログイン機能を追加"
+git commit -m "DB接続エラーを修正"
+git commit -m "学生一覧画面の表示を修正"
+```
+
+GitHub上でPull Requestを作成するときのタイトル・説明も、同じ方針で日本語を基本としてください。
 
 ## 11-4. GitHubへ送信
 
@@ -598,7 +704,7 @@ uvicorn app.main:app --reload
 | `git fetch origin` | リモートの情報を取得 |
 | `git merge origin/main` | mainの変更を取り込む |
 | `git add .` | 変更を追加 |
-| `git commit -m "内容"` | 変更を記録 |
+| `git commit -m "内容"` | 日本語で変更内容を記録 |
 | `git push -u origin 名前` | 初回push |
 | `git push` | 2回目以降のpush |
 | `source venv/bin/activate` | 仮想環境を有効化 |
@@ -617,11 +723,16 @@ uvicorn app.main:app --reload
 - [ ] Ubuntu・Pythonの準備ができた
 - [ ] 仮想環境を作成できた
 - [ ] requirements.txtのライブラリをインストールできた
+- [ ] `argon2-cffi` のインストールと読み込みを確認できた
 - [ ] MariaDBを起動できた
 - [ ] jsmsystemデータベースを作成できた
 - [ ] `.env` を設定できた
 - [ ] SQLAlchemyからDBに接続できた
+- [ ] sql/tables のテーブルを作成できた
+- [ ] sql/seeds の初期データを投入できた
+- [ ] sql/views のビューを作成できた
 - [ ] FastAPIを起動できた
+- [ ] `/api/health` と `/docs` を確認できた
 - [ ] 個人用ブランチを作成できた
 
 以上で、就活支援システムの開発環境構築は完了です。
