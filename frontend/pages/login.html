@@ -1,0 +1,165 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description" content="JSM 就職活動管理システム">
+
+    <title>ログイン | JSM</title>
+
+    <!-- Bootstrap -->
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+    >
+
+    <!-- 共通CSS -->
+    <link rel="stylesheet" href="/css/common.css">
+
+    <!-- 画面専用CSS -->
+    <link rel="stylesheet" href="/css/pages/login.css">
+
+    <!-- JavaScript -->
+    <script src="/js/api.js" defer></script>
+    <script src="/js/pages/login.js" defer></script>
+</head>
+
+<body class="layout-auth">
+
+    <main class="layout-auth-container">
+
+        <section class="layout-auth-card" aria-labelledby="ui-login-title">
+
+            <!-- ロゴ・システム名 -->
+            <header class="ui-login-header">
+
+                <div class="ui-brand-logo" aria-label="JSM">
+                    JSM
+                </div>
+
+                <h1 id="ui-login-title" class="ui-login-title">
+                    Job Support Management
+                </h1>
+
+                <p class="ui-login-subtitle">
+                    就職活動管理システム
+                </p>
+
+            </header>
+
+            <!-- ログイン説明 -->
+            <div class="ui-login-description">
+                <h2>ログイン</h2>
+                <p>
+                    管理者から配布されたログイン情報を入力してください。
+                </p>
+            </div>
+
+            <!-- エラーメッセージ -->
+            <div
+                id="ui-login-error"
+                class="ui-login-error"
+                role="alert"
+                aria-live="polite"
+                hidden
+            ></div>
+
+            <!-- ログインフォーム -->
+            <form id="ui-login-form" novalidate>
+
+                <!-- ログインID -->
+                <div class="ui-form-group">
+
+                    <label for="ui-login-id">
+                        ログインID
+                    </label>
+
+                    <input
+                        type="text"
+                        id="ui-login-id"
+                        name="login_id"
+                        class="form-control"
+                        placeholder="ログインIDを入力"
+                        autocomplete="username"
+                        maxlength="100"
+                        required
+                    >
+
+                    <p
+                        id="ui-login-id-error"
+                        class="ui-field-error"
+                        hidden
+                    ></p>
+
+                </div>
+
+                <!-- パスワード -->
+                <div class="ui-form-group">
+
+                    <label for="ui-login-password">
+                        パスワード
+                    </label>
+
+                    <div class="ui-password-wrapper">
+
+                        <input
+                            type="password"
+                            id="ui-login-password"
+                            name="password"
+                            class="form-control"
+                            placeholder="パスワードを入力"
+                            autocomplete="current-password"
+                            required
+                        >
+
+                        <button
+                            type="button"
+                            id="ui-password-toggle"
+                            class="ui-password-toggle"
+                            aria-label="パスワードを表示"
+                            aria-pressed="false"
+                        >
+                            表示
+                        </button>
+
+                    </div>
+
+                    <p
+                        id="ui-login-password-error"
+                        class="ui-field-error"
+                        hidden
+                    ></p>
+
+                </div>
+
+                <!-- ログインボタン -->
+                <button
+                    type="submit"
+                    id="ui-login-submit"
+                    class="btn ui-login-button"
+                >
+                    ログイン
+                </button>
+
+            </form>
+
+            <!-- 補足 -->
+            <footer class="ui-login-footer">
+                <p>
+                    ログイン情報が分からない場合は、
+                    管理者にお問い合わせください。
+                </p>
+            </footer>
+
+        </section>
+
+        <p class="ui-login-copyright">
+            &copy; JSM Job Support Management
+        </p>
+
+    </main>
+
+</body>
+</html>

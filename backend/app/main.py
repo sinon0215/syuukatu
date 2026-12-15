@@ -29,6 +29,7 @@ FRONTEND_DIR = BASE_DIR / "frontend"
 app.mount("/css", StaticFiles(directory=FRONTEND_DIR / "css"), name="css")
 app.mount("/js", StaticFiles(directory=FRONTEND_DIR / "js"), name="js")
 app.mount("/images", StaticFiles(directory=FRONTEND_DIR / "images"), name="images")
+app.mount("/pages", StaticFiles(directory=FRONTEND_DIR / "pages"), name="pages")
 
 app.include_router(auth.router)
 app.include_router(admin_users.router)

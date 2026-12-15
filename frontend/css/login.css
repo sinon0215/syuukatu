@@ -1,0 +1,232 @@
+
+/* ========================================
+   ログイン画面
+======================================== */
+
+.layout-auth {
+    min-height: 100vh;
+    margin: 0;
+    background: #f3f6fa;
+    color: #263445;
+    font-family:
+        "Noto Sans JP",
+        "Yu Gothic",
+        "Meiryo",
+        sans-serif;
+}
+
+.layout-auth-container {
+    display: flex;
+    min-height: 100vh;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px 20px;
+}
+
+/* ログインカード */
+
+.layout-auth-card {
+    width: 100%;
+    max-width: 440px;
+    padding: 42px 40px 32px;
+    background: #ffffff;
+    border: 1px solid #e5eaf0;
+    border-radius: 14px;
+    box-shadow: 0 8px 30px rgba(31, 52, 75, 0.08);
+}
+
+/* ロゴ */
+
+.ui-login-header {
+    text-align: center;
+    margin-bottom: 36px;
+}
+
+.ui-brand-logo {
+    display: flex;
+    width: 66px;
+    height: 66px;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 18px;
+    border-radius: 16px;
+    background: #2463a5;
+    color: #ffffff;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.ui-login-title {
+    margin: 0;
+    color: #263f5c;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+}
+
+.ui-login-subtitle {
+    margin: 8px 0 0;
+    color: #7a8796;
+    font-size: 13px;
+}
+
+/* 説明 */
+
+.ui-login-description {
+    margin-bottom: 24px;
+}
+
+.ui-login-description h2 {
+    margin: 0 0 8px;
+    color: #263445;
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.ui-login-description p {
+    margin: 0;
+    color: #7b8795;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+/* 入力フォーム */
+
+.ui-form-group {
+    margin-bottom: 21px;
+}
+
+.ui-form-group label {
+    display: block;
+    margin-bottom: 8px;
+    color: #34465a;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.ui-form-group .form-control {
+    height: 48px;
+    padding: 10px 13px;
+    border: 1px solid #d8e0e9;
+    border-radius: 7px;
+    font-size: 14px;
+}
+
+.ui-form-group .form-control:focus {
+    border-color: #4384c4;
+    box-shadow: 0 0 0 3px rgba(67, 132, 196, 0.12);
+}
+
+/* パスワード */
+
+.ui-password-wrapper {
+    position: relative;
+}
+
+.ui-password-wrapper .form-control {
+    padding-right: 65px;
+}
+
+.ui-password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    transform: translateY(-50%);
+    padding: 5px;
+    border: none;
+    background: transparent;
+    color: #4778a9;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ui-password-toggle:hover {
+    color: #245583;
+}
+
+/* エラー */
+
+.ui-login-error {
+    margin-bottom: 20px;
+    padding: 12px 14px;
+    border: 1px solid #f0c5c5;
+    border-radius: 7px;
+    background: #fff2f2;
+    color: #c03939;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.ui-field-error {
+    margin: 6px 0 0;
+    color: #c03939;
+    font-size: 12px;
+}
+
+/* ログインボタン */
+
+.ui-login-button {
+    width: 100%;
+    height: 49px;
+    margin-top: 8px;
+    border: none;
+    border-radius: 7px;
+    background: #2463a5;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 700;
+    transition: background 0.2s ease;
+}
+
+.ui-login-button:hover {
+    background: #1d5189;
+    color: #ffffff;
+}
+
+.ui-login-button:disabled {
+    background: #91a9c2;
+    cursor: not-allowed;
+}
+
+/* フッター */
+
+.ui-login-footer {
+    margin-top: 27px;
+    padding-top: 19px;
+    border-top: 1px solid #edf0f4;
+    text-align: center;
+}
+
+.ui-login-footer p {
+    margin: 0;
+    color: #8793a1;
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.ui-login-copyright {
+    margin: 20px 0 0;
+    color: #9aa5b1;
+    font-size: 11px;
+}
+
+/* スマートフォン */
+
+@media (max-width: 480px) {
+
+    .layout-auth-container {
+        padding: 20px 15px;
+    }
+
+    .layout-auth-card {
+        padding: 32px 23px 26px;
+    }
+
+    .ui-login-title {
+        font-size: 17px;
+    }
+
+}
